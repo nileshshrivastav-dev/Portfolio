@@ -1,0 +1,246 @@
+/* ==========================================================================
+   Portfolio — admin panel styles
+   A fixed sidebar shell over Bootstrap. Kept in its own stylesheet so the
+   public site never downloads it.
+   ========================================================================== */
+
+:root {
+    --admin-sidebar-width: 15rem;
+    --admin-topbar-height: 3.5rem;
+    --admin-dark: #111827;
+    --admin-dark-soft: #1f2937;
+    --admin-bg: #f4f6f9;
+    --admin-border: #e4e7ec;
+    --admin-muted: #667085;
+}
+
+.admin-body {
+    background: var(--admin-bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------------------------------------------------------------- topbar */
+
+.admin-topbar {
+    height: var(--admin-topbar-height);
+    background: var(--admin-dark);
+    padding: 0;
+}
+
+.admin-brand {
+    color: #fff !important;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.admin-topbar .btn-outline-light {
+    --bs-btn-border-color: rgba(255, 255, 255, .25);
+}
+
+/* ----------------------------------------------------------------- shell */
+
+.admin-shell {
+    display: flex;
+    min-height: calc(100vh - var(--admin-topbar-height));
+}
+
+.admin-sidebar {
+    flex: 0 0 var(--admin-sidebar-width);
+    width: var(--admin-sidebar-width);
+    background: #fff;
+    border-right: 1px solid var(--admin-border);
+    padding: 1rem .75rem;
+    position: sticky;
+    top: var(--admin-topbar-height);
+    height: calc(100vh - var(--admin-topbar-height));
+    overflow-y: auto;
+}
+
+.admin-offcanvas {
+    width: var(--admin-sidebar-width);
+}
+
+.admin-offcanvas .admin-nav {
+    padding: .75rem;
+}
+
+.admin-main {
+    flex: 1 1 auto;
+    /* Without this, a wide table stretches the flex item past the viewport. */
+    min-width: 0;
+}
+
+/* ----------------------------------------------------------- sidebar nav */
+
+.admin-nav-link {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .55rem .75rem;
+    margin-bottom: .15rem;
+    border-radius: .5rem;
+    color: #374151;
+    text-decoration: none;
+    font-size: .9rem;
+    font-weight: 500;
+    transition: background-color .12s ease, color .12s ease;
+}
+
+.admin-nav-link i {
+    font-size: 1rem;
+    width: 1.15rem;
+    text-align: center;
+    color: var(--admin-muted);
+}
+
+.admin-nav-link:hover {
+    background: #f3f4f6;
+    color: var(--admin-dark);
+}
+
+.admin-nav-link.active {
+    background: var(--bs-primary);
+    color: #fff;
+}
+
+.admin-nav-link.active i {
+    color: #fff;
+}
+
+/* ----------------------------------------------------------------- cards */
+
+.admin-card {
+    background: #fff;
+    border: 1px solid var(--admin-border);
+    border-radius: .65rem;
+    padding: 1.25rem;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+}
+
+.admin-card.p-0 {
+    padding: 0;
+}
+
+.admin-stat-card {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--admin-border);
+    border-radius: .65rem;
+    padding: 1rem;
+    text-align: center;
+    text-decoration: none;
+    color: inherit;
+    height: 100%;
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+
+.admin-stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--bs-primary);
+    box-shadow: 0 8px 20px -10px rgba(16, 24, 40, .25);
+    color: inherit;
+}
+
+.admin-stat-card i {
+    font-size: 1.35rem;
+    color: var(--bs-primary);
+}
+
+.admin-stat-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.admin-stat-label {
+    font-size: .78rem;
+    color: var(--admin-muted);
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.admin-card .table > :not(caption) > * > * {
+    padding: .75rem 1rem;
+}
+
+.admin-card .table thead th {
+    background: #fafbfc;
+    border-bottom: 1px solid var(--admin-border);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--admin-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.admin-table-thumb {
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+    border-radius: .35rem;
+    border: 1px solid var(--admin-border);
+    background: #fff;
+    padding: .15rem;
+    flex-shrink: 0;
+}
+
+.admin-table-thumb-wide {
+    width: 3.5rem;
+    height: 2.25rem;
+    object-fit: cover;
+    border-radius: .35rem;
+    border: 1px solid var(--admin-border);
+    flex-shrink: 0;
+}
+
+/* Keeps text-truncate working inside a flex row. */
+.min-w-0 {
+    min-width: 0;
+}
+
+/* ----------------------------------------------------------------- forms */
+
+.admin-preview-image {
+    width: 100%;
+    max-width: 10rem;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: .5rem;
+    border: 1px solid var(--admin-border);
+    background: #fff;
+}
+
+.admin-preview-image-wide {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: .5rem;
+    border: 1px solid var(--admin-border);
+    background: #fff;
+}
+
+/*
+   Contact-form bodies are plain text from strangers. pre-wrap keeps their line
+   breaks; break-word stops a pasted URL from widening the layout.
+*/
+.admin-message-body {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    line-height: 1.7;
+    color: #374151;
+}
+
+@media (max-width: 991.98px) {
+    .admin-shell {
+        display: block;
+    }
+}
+
+@media print {
+    .admin-topbar,
+    .admin-sidebar,
+    .admin-offcanvas {
+        display: none !important;
+    }
+}

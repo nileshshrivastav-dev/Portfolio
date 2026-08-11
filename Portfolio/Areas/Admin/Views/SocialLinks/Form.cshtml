@@ -1,0 +1,87 @@
+@model SocialLinkFormViewModel
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0">@(Model.IsEdit ? "Edit link" : "Add link")</h1>
+    <a class="btn btn-sm btn-outline-secondary"
+       asp-area="Admin" asp-controller="SocialLinks" asp-action="Index">
+        <i class="bi bi-arrow-left me-1"></i>Back to links
+    </a>
+</div>
+
+<form asp-area="Admin" asp-controller="SocialLinks"
+      asp-action="@(Model.IsEdit ? "Edit" : "Create")"
+      asp-route-id="@(Model.IsEdit ? Model.Id : (int?)null)"
+      method="post" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Platform" class="form-label"></label>
+                        <input asp-for="Platform" class="form-control" list="knownPlatforms" autofocus />
+                        <datalist id="knownPlatforms">
+                            @foreach (var platform in SocialLinkFormViewModel.KnownIcons.Keys)
+                            {
+                                <option value="@platform"></option>
+                            }
+                        </datalist>
+                        <div class="form-text">A known platform fills in its icon automatically.</div>
+                        <span asp-validation-for="Platform" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="IconClass" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi @(string.IsNullOrWhiteSpace(Model.IconClass) ? "bi-link-45deg" : Model.IconClass)"
+                                   id="iconPreview"></i>
+                            </span>
+                            <input asp-for="IconClass" class="form-control" placeholder="bi-github"
+                                   data-icon-preview="iconPreview" />
+                        </div>
+                        <span asp-validation-for="IconClass" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Url" class="form-label"></label>
+                        <input asp-for="Url" class="form-control" />
+                        <div class="form-text">An http, https or mailto address.</div>
+                        <span asp-validation-for="Url" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="admin-card mb-3">
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="IsVisible" class="form-check-input" role="switch" />
+                    <label asp-for="IsVisible" class="form-check-label"></label>
+                </div>
+
+                <label asp-for="DisplayOrder" class="form-label"></label>
+                <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                <div class="form-text">Leave at 0 to add it to the end of the list.</div>
+            </div>
+
+            <div class="admin-card">
+                <button type="submit" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-check-lg me-1"></i>@(Model.IsEdit ? "Save changes" : "Add link")
+                </button>
+                <a class="btn btn-outline-secondary w-100"
+                   asp-area="Admin" asp-controller="SocialLinks" asp-action="Index">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

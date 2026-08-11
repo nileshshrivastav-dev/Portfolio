@@ -1,0 +1,98 @@
+@model SiteSettingViewModel
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h4 mb-1">Site settings</h1>
+        <p class="text-secondary small mb-0">Presentation, SEO and feature toggles.</p>
+    </div>
+</div>
+
+<form asp-area="Admin" asp-controller="Settings" asp-action="Index" method="post" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Identity and SEO</h2>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="SiteTitle" class="form-label"></label>
+                        <input asp-for="SiteTitle" class="form-control" />
+                        <div class="form-text">Shown in the browser tab and in search results.</div>
+                        <span asp-validation-for="SiteTitle" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="MetaKeywords" class="form-label"></label>
+                        <input asp-for="MetaKeywords" class="form-control"
+                               placeholder=".NET Developer, ASP.NET Core, C#" />
+                        <span asp-validation-for="MetaKeywords" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="FooterText" class="form-label"></label>
+                        <input asp-for="FooterText" class="form-control" />
+                        <span asp-validation-for="FooterText" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="GoogleAnalyticsId" class="form-label"></label>
+                        <input asp-for="GoogleAnalyticsId" class="form-control" placeholder="G-XXXXXXXXXX" />
+                        <div class="form-text">Leave blank to load no analytics script at all.</div>
+                        <span asp-validation-for="GoogleAnalyticsId" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <h2 class="h6 mb-3">Features</h2>
+
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="EnableContactForm" class="form-check-input" role="switch" />
+                    <label asp-for="EnableContactForm" class="form-check-label"></label>
+                    <div class="form-text">
+                        When off, the contact page shows your email address instead of the form.
+                    </div>
+                </div>
+
+                <div class="form-check form-switch">
+                    <input asp-for="EnableResumeDownload" class="form-check-input" role="switch" />
+                    <label asp-for="EnableResumeDownload" class="form-check-label"></label>
+                    <div class="form-text">
+                        When off, the Download Resume buttons are hidden and the route returns 404.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Accent colour</h2>
+
+                <div class="input-group mb-2">
+                    <input type="color" class="form-control form-control-color" value="@Model.PrimaryColor"
+                           data-color-sync="PrimaryColor" aria-label="Pick an accent colour" />
+                    <input asp-for="PrimaryColor" class="form-control" id="PrimaryColor" />
+                </div>
+                <div class="form-text">Used for buttons, links and highlights across the site.</div>
+                <span asp-validation-for="PrimaryColor" class="text-danger small"></span>
+            </div>
+
+            <div class="admin-card">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-lg me-1"></i>Save settings
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

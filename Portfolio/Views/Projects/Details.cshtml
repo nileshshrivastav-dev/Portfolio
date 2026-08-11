@@ -1,0 +1,130 @@
+@model ProjectDetailsViewModel
+@{
+    var project = Model.Project;
+}
+
+<section class="pf-page-header">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-3">
+                <li class="breadcrumb-item">
+                    <a asp-controller="Home" asp-action="Index">Home</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a asp-controller="Projects" asp-action="Index">Projects</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">@project.Title</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+                <h1 class="pf-page-title mb-2">@project.Title</h1>
+                <p class="pf-page-subtitle mb-0">@project.ShortDescription</p>
+            </div>
+
+            <div class="d-flex gap-2">
+                @if (!string.IsNullOrWhiteSpace(project.GitHubUrl))
+                {
+                    <a href="@project.GitHubUrl" target="_blank" rel="noopener noreferrer"
+                       class="btn btn-outline-accent btn-sm">
+                        <i class="bi bi-github me-1"></i>Source
+                    </a>
+                }
+                @if (!string.IsNullOrWhiteSpace(project.LiveDemoUrl))
+                {
+                    <a href="@project.LiveDemoUrl" target="_blank" rel="noopener noreferrer"
+                       class="btn btn-accent btn-sm">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Live demo
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pf-section">
+    <div class="container">
+        <div class="row gy-4">
+            <div class="col-lg-8">
+                <img src="@project.ImageOrPlaceholder" alt="@project.Title"
+                     class="img-fluid rounded pf-project-hero mb-4" />
+
+                @if (project.DescriptionParagraphs.Count > 0)
+                {
+                    <div class="pf-prose">
+                        @foreach (var paragraph in project.DescriptionParagraphs)
+                        {
+                            <p>@paragraph</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-secondary">@project.ShortDescription</p>
+                }
+            </div>
+
+            <div class="col-lg-4">
+                <div class="pf-side-card">
+                    <h2 class="h6 text-uppercase text-secondary mb-3">Project details</h2>
+
+                    <dl class="mb-0 small">
+                        <dt class="text-secondary fw-normal">Status</dt>
+                        <dd class="fw-medium">@project.Status.GetDisplayName()</dd>
+
+                        @if (project.StartDate is not null)
+                        {
+                            <dt class="text-secondary fw-normal">Timeline</dt>
+                            <dd class="fw-medium">
+                                @DateRangeHelper.ToMonthYear(project.StartDate.Value)
+                                @if (project.EndDate is not null)
+                                {
+                                    <text> — @DateRangeHelper.ToMonthYear(project.EndDate.Value)</text>
+                                }
+                                else
+                                {
+                                    <text> — Ongoing</text>
+                                }
+                            </dd>
+                        }
+
+                        <dt class="text-secondary fw-normal">Views</dt>
+                        <dd class="fw-medium mb-0">@project.ViewCount</dd>
+                    </dl>
+
+                    @if (project.Technologies.Count > 0)
+                    {
+                        <hr class="my-3" />
+                        <h2 class="h6 text-uppercase text-secondary mb-3">Built with</h2>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var tech in project.Technologies)
+                            {
+                                <span class="badge pf-badge-tech">@tech</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (Model.RelatedProjects.Count > 0)
+        {
+            <h2 class="h4 mt-5 mb-4">Related projects</h2>
+            <div class="row g-4">
+                @foreach (var related in Model.RelatedProjects)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <partial name="_ProjectCard" model="related" />
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="text-center mt-5">
+            <a asp-controller="Projects" asp-action="Index" class="btn btn-outline-accent">
+                <i class="bi bi-arrow-left me-2"></i>Back to all projects
+            </a>
+        </div>
+    </div>
+</section>

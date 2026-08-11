@@ -1,0 +1,65 @@
+@model SkillsViewModel
+
+<section class="pf-page-header">
+    <div class="container">
+        <h1 class="pf-page-title">Skills</h1>
+        <p class="pf-page-subtitle">
+            @Model.TotalSkills technologies across @Model.Categories.Count areas.
+        </p>
+    </div>
+</section>
+
+<section class="pf-section">
+    <div class="container">
+        @if (Model.Categories.Count == 0)
+        {
+            <div class="pf-empty">
+                <i class="bi bi-clipboard-x"></i>
+                <p>No skills have been published yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var category in Model.Categories)
+                {
+                    <div class="col-lg-6">
+                        <div class="pf-skill-card h-100">
+                            <div class="d-flex align-items-center gap-2 mb-4">
+                                <span class="pf-skill-icon">
+                                    <i class="bi @(category.IconClass ?? "bi-code-slash")"></i>
+                                </span>
+                                <h2 class="h5 mb-0">@category.Name</h2>
+                                <span class="badge pf-badge-tech ms-auto">@category.Skills.Count</span>
+                            </div>
+
+                            @foreach (var skill in category.Skills)
+                            {
+                                <div class="pf-skill-row">
+                                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                                        <span class="fw-medium small">@skill.Name</span>
+                                        <span class="small text-secondary">
+                                            @skill.Level
+                                            @if (skill.YearsOfExperience > 0)
+                                            {
+                                                <text> · @skill.YearsOfExperience yr@(skill.YearsOfExperience == 1 ? "" : "s")</text>
+                                            }
+                                        </span>
+                                    </div>
+                                    <div class="progress pf-skill-progress" role="progressbar"
+                                         aria-label="@skill.Name proficiency"
+                                         aria-valuenow="@skill.ProficiencyPercent"
+                                         aria-valuemin="0" aria-valuemax="100">
+                                        @* The width is set by JS on scroll so the bar animates in. *@
+                                        <div class="progress-bar pf-skill-bar"
+                                             data-target-width="@skill.ProficiencyPercent"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

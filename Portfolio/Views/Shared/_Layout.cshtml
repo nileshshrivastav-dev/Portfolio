@@ -1,0 +1,145 @@
+@inject ISiteSettingService SiteSettings
+@inject IPortfolioService PortfolioData
+@{
+    var settings = await SiteSettings.GetDtoAsync();
+    var profile = await PortfolioData.GetProfileAsync();
+    var pageTitle = ViewData["Title"] as string;
+    var metaDescription = ViewData["MetaDescription"] as string ?? profile?.MetaDescription;
+    var brand = profile?.FullName ?? settings.SiteTitle;
+}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(string.IsNullOrWhiteSpace(pageTitle) ? settings.SiteTitle : $"{pageTitle} · {brand}")</title>
+
+    @if (!string.IsNullOrWhiteSpace(metaDescription))
+    {
+        <meta name="description" content="@metaDescription" />
+    }
+    @if (!string.IsNullOrWhiteSpace(settings.MetaKeywords))
+    {
+        <meta name="keywords" content="@settings.MetaKeywords" />
+    }
+    <meta name="author" content="@brand" />
+    <meta property="og:title" content="@(pageTitle ?? settings.SiteTitle)" />
+    <meta property="og:description" content="@metaDescription" />
+    <meta property="og:type" content="website" />
+
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    @* The admin-configurable accent colour overrides the stylesheet default. *@
+    <style>:root { --pf-accent: @settings.PrimaryColor; }</style>
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <a class="visually-hidden-focusable skip-link" href="#main-content">Skip to main content</a>
+
+    <header>
+        <nav class="navbar navbar-expand-lg pf-navbar sticky-top">
+            <div class="container">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="pf-brand-mark">@(brand.Length > 0 ? brand[0] : 'P')</span>
+                    <span class="pf-brand-text">@brand</span>
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#mainNav" aria-controls="mainNav"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav ms-auto align-items-lg-center">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="About">About</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Skills">Skills</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Experience">Experience</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Projects" asp-action="Index">Projects</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Contact">Contact</a>
+                        </li>
+                        @if (settings.EnableResumeDownload)
+                        {
+                            <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                                <a class="btn btn-accent btn-sm px-3"
+                                   asp-controller="Resume" asp-action="Download">
+                                    <i class="bi bi-download me-1"></i> Resume
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content" role="main">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
+
+    <footer class="pf-footer">
+        <div class="container">
+            <div class="row gy-4 align-items-center">
+                <div class="col-md-6">
+                    <div class="fw-semibold">@brand</div>
+                    @if (profile is not null)
+                    {
+                        <div class="small text-secondary">@profile.Title</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(settings.FooterText))
+                    {
+                        <div class="small text-secondary mt-2">@settings.FooterText</div>
+                    }
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <partial name="_SocialLinks" model="await PortfolioData.GetSocialLinksAsync()" />
+                    <div class="small text-secondary mt-3">
+                        &copy; @DateTime.Now.Year @brand ·
+                        <a asp-controller="Home" asp-action="Privacy">Privacy</a> ·
+                        <a asp-controller="Account" asp-action="Login">Admin</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <button type="button" class="pf-back-to-top btn btn-accent btn-sm" id="backToTop"
+            aria-label="Back to top" hidden>
+        <i class="bi bi-arrow-up"></i>
+    </button>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @if (!string.IsNullOrWhiteSpace(settings.GoogleAnalyticsId))
+    {
+        <script async src="https://www.googletagmanager.com/gtag/js?id=@settings.GoogleAnalyticsId"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', '@settings.GoogleAnalyticsId');
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

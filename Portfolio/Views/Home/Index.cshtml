@@ -1,0 +1,144 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = null; // The hero carries the name; the layout falls back to the site title.
+}
+
+<section class="pf-hero">
+    <div class="container">
+        <div class="row align-items-center gy-5">
+            <div class="col-lg-7">
+                @if (Model.Profile.AvailableForHire)
+                {
+                    <span class="pf-availability mb-3">
+                        <span class="pf-availability-dot"></span> Available for new opportunities
+                    </span>
+                }
+
+                <h1 class="pf-hero-name">@Model.Profile.FullName</h1>
+                <p class="pf-hero-title">@Model.Profile.Title</p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Profile.ShortIntro))
+                {
+                    <p class="pf-hero-intro">@Model.Profile.ShortIntro</p>
+                }
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    @if (Model.ResumeDownloadEnabled)
+                    {
+                        <a class="btn btn-accent px-4" asp-controller="Resume" asp-action="Download">
+                            <i class="bi bi-file-earmark-arrow-down me-2"></i>Download Resume
+                        </a>
+                    }
+                    <a class="btn btn-outline-accent px-4" asp-controller="Home" asp-action="Contact">
+                        <i class="bi bi-envelope me-2"></i>Contact Me
+                    </a>
+                    <a class="btn btn-link text-decoration-none px-2"
+                       asp-controller="Projects" asp-action="Index">
+                        View projects <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+
+                <div class="mt-4">
+                    <partial name="_SocialLinks" model="Model.SocialLinks" />
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="pf-hero-portrait">
+                    <img src="@Model.Profile.ImageOrPlaceholder"
+                         alt="@Model.Profile.FullName" class="img-fluid" />
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 pf-stats mt-5">
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@Model.Profile.YearsOfExperience@(Model.Profile.YearsOfExperience > 0 ? "+" : "")</div>
+                    <div class="pf-stat-label">Years of experience</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@Model.TotalProjects</div>
+                    <div class="pf-stat-label">Projects built</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@Model.TotalSkills</div>
+                    <div class="pf-stat-label">Technologies</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@(Model.CurrentRole is null ? "—" : "Now")</div>
+                    <div class="pf-stat-label">@(Model.CurrentRole?.CompanyName ?? "Open to work")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (Model.FeaturedSkills.Count > 0)
+{
+    <section class="pf-section pf-section-muted">
+        <div class="container">
+            <div class="text-center mb-4">
+                <h2 class="pf-section-title">What I work with</h2>
+                <p class="text-secondary">The tools I reach for most often.</p>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                @foreach (var skill in Model.FeaturedSkills)
+                {
+                    <span class="pf-skill-pill"><i class="bi bi-check2 me-1"></i>@skill.Name</span>
+                }
+            </div>
+
+            <div class="text-center mt-4">
+                <a class="btn btn-sm btn-outline-accent" asp-controller="Home" asp-action="Skills">
+                    See all skills
+                </a>
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.FeaturedProjects.Count > 0)
+{
+    <section class="pf-section">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+                <div>
+                    <h2 class="pf-section-title mb-1">Featured work</h2>
+                    <p class="text-secondary mb-0">A few things I have built recently.</p>
+                </div>
+                <a class="btn btn-sm btn-outline-accent" asp-controller="Projects" asp-action="Index">
+                    All projects <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            <div class="row g-4">
+                @foreach (var project in Model.FeaturedProjects)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <partial name="_ProjectCard" model="project" />
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="pf-section pf-cta">
+    <div class="container text-center">
+        <h2 class="pf-section-title">Let's build something</h2>
+        <p class="text-secondary mb-4">
+            Have a role or a project in mind? I would be glad to hear about it.
+        </p>
+        <a class="btn btn-accent px-4" asp-controller="Home" asp-action="Contact">
+            <i class="bi bi-chat-dots me-2"></i>Get in touch
+        </a>
+    </div>
+</section>

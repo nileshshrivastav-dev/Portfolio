@@ -1,0 +1,22 @@
+@model AdminNavViewModel
+
+<ul class="admin-nav list-unstyled mb-0">
+    @foreach (var item in Model.Items)
+    {
+        var isActive = string.Equals(item.Controller, Model.CurrentController,
+            StringComparison.OrdinalIgnoreCase);
+
+        <li>
+            <a class="admin-nav-link @(isActive ? "active" : "")"
+               asp-area="Admin" asp-controller="@item.Controller" asp-action="Index"
+               aria-current="@(isActive ? "page" : null)">
+                <i class="bi @item.Icon"></i>
+                <span>@item.Text</span>
+                @if (item.Badge is > 0)
+                {
+                    <span class="badge rounded-pill bg-danger ms-auto">@item.Badge</span>
+                }
+            </a>
+        </li>
+    }
+</ul>

@@ -1,0 +1,174 @@
+@model ProfileFormViewModel
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 mb-1">Profile</h1>
+        <p class="text-secondary small mb-0">The details shown on the home and about pages.</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" asp-area="" asp-controller="Home" asp-action="About"
+       target="_blank" rel="noopener">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Preview
+    </a>
+</div>
+
+<form asp-area="Admin" asp-controller="Profile" asp-action="Index" method="post"
+      enctype="multipart/form-data" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Identity</h2>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="ShortIntro" class="form-label"></label>
+                        <textarea asp-for="ShortIntro" class="form-control" rows="2" maxlength="400"></textarea>
+                        <div class="form-text">@Html.DisplayNameFor(m => m.ShortIntro) appears under your name on the home page.</div>
+                        <span asp-validation-for="ShortIntro" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="About" class="form-label"></label>
+                        <textarea asp-for="About" class="form-control" rows="8" maxlength="4000"></textarea>
+                        <div class="form-text">Separate paragraphs with a line break.</div>
+                        <span asp-validation-for="About" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Contact</h2>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" class="form-control" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Location" class="form-label"></label>
+                        <input asp-for="Location" class="form-control" />
+                        <span asp-validation-for="Location" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="YearsOfExperience" class="form-label"></label>
+                        <input asp-for="YearsOfExperience" class="form-control" type="number" min="0" max="60" />
+                        <span asp-validation-for="YearsOfExperience" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input asp-for="AvailableForHire" class="form-check-input" role="switch" />
+                            <label asp-for="AvailableForHire" class="form-check-label"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <h2 class="h6 mb-3">Search engines</h2>
+                <label asp-for="MetaDescription" class="form-label"></label>
+                <textarea asp-for="MetaDescription" class="form-control" rows="2" maxlength="300"></textarea>
+                <div class="form-text">Around 155 characters works best in search results.</div>
+                <span asp-validation-for="MetaDescription" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Profile photo</h2>
+
+                <img src="@(string.IsNullOrWhiteSpace(Model.CurrentImagePath) ? "/images/avatar-placeholder.svg" : Model.CurrentImagePath)"
+                     alt="Current profile photo" class="admin-preview-image mb-3"
+                     data-preview-target="profileImageInput" />
+
+                <input asp-for="ProfileImage" class="form-control form-control-sm" type="file"
+                       accept=".jpg,.jpeg,.png,.webp" id="profileImageInput" />
+                <div class="form-text">JPG, PNG or WebP, up to 3 MB.</div>
+                <span asp-validation-for="ProfileImage" class="text-danger small"></span>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentImagePath))
+                {
+                    <div class="form-check mt-2">
+                        <input asp-for="RemoveImage" class="form-check-input" />
+                        <label asp-for="RemoveImage" class="form-check-label small"></label>
+                    </div>
+                }
+            </div>
+
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Resume file</h2>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentResumePath))
+                {
+                    <div class="alert alert-info py-2 small">
+                        <i class="bi bi-file-earmark-text me-1"></i>
+                        An uploaded resume is in use.
+                        <a href="@Model.CurrentResumePath" target="_blank" rel="noopener">Open</a>
+                    </div>
+                }
+                else
+                {
+                    <p class="small text-secondary">
+                        No file uploaded — the public download is generated from your database
+                        content with QuestPDF.
+                    </p>
+                }
+
+                <input asp-for="ResumeFile" class="form-control form-control-sm" type="file"
+                       accept=".pdf,.doc,.docx" />
+                <div class="form-text">PDF, DOC or DOCX, up to 8 MB.</div>
+                <span asp-validation-for="ResumeFile" class="text-danger small"></span>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentResumePath))
+                {
+                    <div class="form-check mt-2">
+                        <input asp-for="RemoveResume" class="form-check-input" />
+                        <label asp-for="RemoveResume" class="form-check-label small"></label>
+                    </div>
+                }
+
+                <a class="btn btn-sm btn-outline-secondary w-100 mt-3"
+                   asp-area="" asp-controller="Resume" asp-action="Preview" target="_blank" rel="noopener">
+                    <i class="bi bi-eye me-1"></i>Preview generated PDF
+                </a>
+            </div>
+
+            <div class="admin-card">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-lg me-1"></i>Save profile
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

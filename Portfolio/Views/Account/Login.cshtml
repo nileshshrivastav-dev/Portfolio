@@ -1,0 +1,65 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<section class="pf-section">
+    <div class="container" style="max-width: 26rem;">
+        <div class="pf-form-card">
+            <div class="text-center mb-4">
+                <span class="pf-auth-icon"><i class="bi bi-shield-lock"></i></span>
+                <h1 class="h4 mt-3 mb-1">Admin sign in</h1>
+                <p class="small text-secondary mb-0">
+                    This area is for the site owner. Public visitors do not need an account.
+                </p>
+            </div>
+
+            <form asp-action="Login" method="post" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <div class="input-group">
+                        <input asp-for="Password" class="form-control" autocomplete="current-password"
+                               id="passwordField" />
+                        <button class="btn btn-outline-secondary" type="button"
+                                data-toggle-password="passwordField" aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label small"></label>
+                </div>
+
+                <button type="submit" class="btn btn-accent w-100">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign in
+                </button>
+            </form>
+
+            <div class="text-center mt-4">
+                <a asp-controller="Home" asp-action="Index" class="small text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Back to the site
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

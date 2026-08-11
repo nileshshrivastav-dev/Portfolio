@@ -1,0 +1,79 @@
+@model MessageDetailsViewModel
+@{
+    var message = Model.Message;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0">Message</h1>
+    <a class="btn btn-sm btn-outline-secondary"
+       asp-area="Admin" asp-controller="Messages" asp-action="Index">
+        <i class="bi bi-arrow-left me-1"></i>Back to inbox
+    </a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="admin-card">
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                <div>
+                    <h2 class="h5 mb-1">@(message.Subject ?? "(no subject)")</h2>
+                    <div class="small text-secondary">
+                        from <strong>@message.Name</strong>
+                        &lt;<a href="mailto:@message.Email">@message.Email</a>&gt;
+                    </div>
+                </div>
+                <div class="text-end small text-secondary text-nowrap">
+                    @message.ReceivedAtUtc.ToLocalTime().ToString("d MMM yyyy")<br />
+                    @message.ReceivedAtUtc.ToLocalTime().ToString("HH:mm")
+                </div>
+            </div>
+
+            <hr />
+
+            @*
+                The body is plain text typed by a stranger. Razor HTML-encodes it by
+                default; white-space: pre-wrap preserves the line breaks without ever
+                treating the content as markup.
+            *@
+            <div class="admin-message-body">@message.Message</div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="admin-card mb-3">
+            <h2 class="h6 mb-3">Actions</h2>
+
+            <a class="btn btn-primary w-100 mb-2" href="@Model.ReplyMailto">
+                <i class="bi bi-reply me-1"></i>Reply by email
+            </a>
+
+            <form asp-area="Admin" asp-controller="Messages" asp-action="Archive" method="post">
+                <input type="hidden" name="id" value="@message.Id" />
+                <input type="hidden" name="archived" value="@((!message.IsArchived).ToString().ToLowerInvariant())" />
+                <button type="submit" class="btn btn-outline-secondary w-100 mb-2">
+                    <i class="bi @(message.IsArchived ? "bi-arrow-counterclockwise" : "bi-archive") me-1"></i>
+                    @(message.IsArchived ? "Restore to inbox" : "Archive")
+                </button>
+            </form>
+
+            <form asp-area="Admin" asp-controller="Messages" asp-action="Delete" method="post"
+                  class="js-confirm-delete" data-item-name="the message from @message.Name">
+                <input type="hidden" name="id" value="@message.Id" />
+                <button type="submit" class="btn btn-outline-danger w-100">
+                    <i class="bi bi-trash me-1"></i>Delete permanently
+                </button>
+            </form>
+        </div>
+
+        <div class="admin-card">
+            <h2 class="h6 mb-3">Status</h2>
+            <dl class="small mb-0">
+                <dt class="text-secondary fw-normal">Read</dt>
+                <dd>@(message.IsRead ? "Yes" : "No")</dd>
+
+                <dt class="text-secondary fw-normal">Archived</dt>
+                <dd class="mb-0">@(message.IsArchived ? "Yes" : "No")</dd>
+            </dl>
+        </div>
+    </div>
+</div>

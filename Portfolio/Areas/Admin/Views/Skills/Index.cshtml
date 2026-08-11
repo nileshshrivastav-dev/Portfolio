@@ -1,0 +1,79 @@
+@model AdminListViewModel<Skill>
+@{
+    var categoryNames = ViewBag.CategoryNames as Dictionary<int, string> ?? new();
+    var items = Model.Page.Items;
+}
+
+<partial name="_AdminToolbar" model="Model.Toolbar" />
+
+<div class="admin-card p-0">
+    @if (items.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <i class="bi bi-stars fs-2 d-block mb-2 opacity-50"></i>
+            No skills found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:3rem;">#</th>
+                        <th>Skill</th>
+                        <th>Category</th>
+                        <th>Level</th>
+                        <th style="width:14rem;">Proficiency</th>
+                        <th class="text-center">Featured</th>
+                        <th class="text-end" style="width:12rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < items.Count; i++)
+                    {
+                        var skill = items[i];
+                        var isFirst = Model.Page.PageNumber == 1 && i == 0;
+                        var isLast = !Model.Page.HasNextPage && i == items.Count - 1;
+
+                        <tr>
+                            <td class="text-secondary small">@skill.DisplayOrder</td>
+                            <td class="fw-semibold">@skill.Name</td>
+                            <td>
+                                <span class="badge bg-secondary-subtle text-secondary">
+                                    @(categoryNames.GetValueOrDefault(skill.SkillCategoryId) ?? "—")
+                                </span>
+                            </td>
+                            <td class="small">@skill.Level.GetDisplayName()</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height:.4rem;">
+                                        <div class="progress-bar" style="width:@(skill.ProficiencyPercent)%"></div>
+                                    </div>
+                                    <span class="small text-secondary">@skill.ProficiencyPercent%</span>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                @if (skill.IsFeatured)
+                                {
+                                    <i class="bi bi-star-fill text-warning" title="Featured"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-secondary opacity-50"></i>
+                                }
+                            </td>
+                            <td>
+                                <partial name="_AdminRowActions"
+                                         model="Model.RowActions(skill.Id, skill.Name, isFirst, isLast)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager"
+         model='PagerModel.From(Model.Page, "Index", "Skills", "Admin", Model.Filters, "skills")' />

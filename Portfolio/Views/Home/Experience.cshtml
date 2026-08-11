@@ -1,0 +1,168 @@
+@model ExperienceViewModel
+
+<section class="pf-page-header">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <h1 class="pf-page-title">Experience</h1>
+                <p class="pf-page-subtitle mb-0">Where I have worked and what I have studied.</p>
+            </div>
+            @if (Model.ResumeDownloadEnabled)
+            {
+                <a class="btn btn-accent" asp-controller="Resume" asp-action="Download">
+                    <i class="bi bi-file-earmark-arrow-down me-2"></i>Download Resume
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="pf-section">
+    <div class="container">
+        @if (Model.Experiences.Count == 0)
+        {
+            <div class="pf-empty">
+                <i class="bi bi-briefcase"></i>
+                <p>No work experience has been published yet.</p>
+            </div>
+        }
+        else
+        {
+            <h2 class="h4 mb-4">Work history</h2>
+            <div class="pf-timeline">
+                @foreach (var experience in Model.Experiences)
+                {
+                    <div class="pf-timeline-item">
+                        <div class="pf-timeline-marker @(experience.IsCurrent ? "is-current" : "")"></div>
+                        <div class="pf-timeline-content">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                <div class="d-flex align-items-start gap-3">
+                                    @if (!string.IsNullOrWhiteSpace(experience.CompanyLogoPath))
+                                    {
+                                        <img src="@experience.CompanyLogoPath" alt=""
+                                             class="pf-company-logo" loading="lazy" />
+                                    }
+                                    <div>
+                                        <h3 class="h6 mb-1">@experience.JobTitle</h3>
+                                        <div class="text-accent small">
+                                            @if (!string.IsNullOrWhiteSpace(experience.CompanyUrl))
+                                            {
+                                                <a href="@experience.CompanyUrl" target="_blank"
+                                                   rel="noopener noreferrer" class="text-reset">
+                                                    @experience.CompanyName
+                                                    <i class="bi bi-box-arrow-up-right small"></i>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                @experience.CompanyName
+                                            }
+                                        </div>
+                                        <div class="small text-secondary">
+                                            @experience.EmploymentType.GetDisplayName()
+                                            @if (!string.IsNullOrWhiteSpace(experience.Location))
+                                            {
+                                                <text> · @experience.Location</text>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="text-lg-end">
+                                    <div class="small fw-medium">@experience.DateRange</div>
+                                    <div class="small text-secondary">@experience.Duration</div>
+                                    @if (experience.IsCurrent)
+                                    {
+                                        <span class="badge pf-badge-current mt-1">Current</span>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (experience.Highlights.Count > 0)
+                            {
+                                <ul class="pf-highlights mt-3 mb-0">
+                                    @foreach (var highlight in experience.Highlights)
+                                    {
+                                        <li>@highlight</li>
+                                    }
+                                </ul>
+                            }
+
+                            @if (experience.Technologies.Count > 0)
+                            {
+                                <div class="d-flex flex-wrap gap-1 mt-3">
+                                    @foreach (var tech in experience.Technologies)
+                                    {
+                                        <span class="badge pf-badge-tech">@tech</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.Educations.Count > 0)
+        {
+            <h2 class="h4 mt-5 mb-4">Education</h2>
+            <div class="pf-timeline">
+                @foreach (var education in Model.Educations)
+                {
+                    <div class="pf-timeline-item">
+                        <div class="pf-timeline-marker"></div>
+                        <div class="pf-timeline-content">
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <h3 class="h6 mb-1">
+                                    @education.Degree@(string.IsNullOrWhiteSpace(education.FieldOfStudy) ? "" : $", {education.FieldOfStudy}")
+                                </h3>
+                                <span class="small text-secondary">@education.DateRange</span>
+                            </div>
+                            <div class="text-accent small">@education.Institution</div>
+                            @if (!string.IsNullOrWhiteSpace(education.Grade))
+                            {
+                                <div class="small text-secondary">@education.Grade</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(education.Description))
+                            {
+                                <p class="small text-secondary mt-2 mb-0">@education.Description</p>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.Certifications.Count > 0)
+        {
+            <h2 class="h4 mt-5 mb-4">Certifications</h2>
+            <div class="row g-3">
+                @foreach (var certification in Model.Certifications)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <div class="pf-cert-card h-100">
+                            <i class="bi bi-patch-check-fill fs-4 text-accent"></i>
+                            <div class="fw-semibold small mt-2">@certification.Name</div>
+                            <div class="small text-secondary">@certification.IssuingOrganization</div>
+                            <div class="small text-secondary">
+                                Issued @certification.IssueDate.ToString("MMM yyyy")
+                                @if (certification.ExpiryDate is not null)
+                                {
+                                    <text> · Expires @certification.ExpiryDate.Value.ToString("MMM yyyy")</text>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(certification.CredentialUrl))
+                            {
+                                <a href="@certification.CredentialUrl" target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="small d-inline-block mt-2 text-decoration-none">
+                                    View credential <i class="bi bi-box-arrow-up-right small"></i>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

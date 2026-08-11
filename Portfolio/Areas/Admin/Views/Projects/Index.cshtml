@@ -1,0 +1,87 @@
+@model AdminListViewModel<Project>
+@{
+    var items = Model.Page.Items;
+}
+
+<partial name="_AdminToolbar" model="Model.Toolbar" />
+
+<div class="admin-card p-0">
+    @if (items.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <i class="bi bi-kanban fs-2 d-block mb-2 opacity-50"></i>
+            No projects found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:3rem;">#</th>
+                        <th>Project</th>
+                        <th>Status</th>
+                        <th class="text-center">Published</th>
+                        <th class="text-center">Featured</th>
+                        <th class="text-center">Views</th>
+                        <th class="text-end" style="width:12rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < items.Count; i++)
+                    {
+                        var project = items[i];
+                        var isFirst = Model.Page.PageNumber == 1 && i == 0;
+                        var isLast = !Model.Page.HasNextPage && i == items.Count - 1;
+
+                        <tr>
+                            <td class="text-secondary small">@project.DisplayOrder</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="@(string.IsNullOrWhiteSpace(project.ImagePath) ? "/images/project-placeholder.svg" : project.ImagePath)"
+                                         alt="" class="admin-table-thumb-wide" />
+                                    <div class="min-w-0">
+                                        <div class="fw-semibold text-truncate">@project.Title</div>
+                                        <div class="small text-secondary text-truncate">
+                                            <code>/projects/@project.Slug</code>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small">@project.Status.GetDisplayName()</td>
+                            <td class="text-center">
+                                @if (project.IsPublished)
+                                {
+                                    <span class="badge bg-success-subtle text-success">Live</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">Draft</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (project.IsFeatured)
+                                {
+                                    <i class="bi bi-star-fill text-warning" title="Featured"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star text-secondary opacity-50"></i>
+                                }
+                            </td>
+                            <td class="text-center small text-secondary">@project.ViewCount</td>
+                            <td>
+                                <partial name="_AdminRowActions"
+                                         model="Model.RowActions(project.Id, project.Title, isFirst, isLast)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager"
+         model='PagerModel.From(Model.Page, "Index", "Projects", "Admin", Model.Filters, "projects")' />

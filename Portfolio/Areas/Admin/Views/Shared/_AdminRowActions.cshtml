@@ -1,0 +1,47 @@
+@model AdminRowActionsModel
+
+<div class="d-flex justify-content-end gap-1">
+    @if (Model.ShowReorder)
+    {
+        <form asp-area="Admin" asp-controller="@Model.ControllerName" asp-action="Move" method="post"
+              class="d-inline">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="up" value="true" />
+            <input type="hidden" name="search" value="@Model.SearchTerm" />
+            <input type="hidden" name="page" value="@Model.PageNumber" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Move up"
+                    disabled="@Model.IsFirst">
+                <i class="bi bi-arrow-up"></i>
+            </button>
+        </form>
+
+        <form asp-area="Admin" asp-controller="@Model.ControllerName" asp-action="Move" method="post"
+              class="d-inline">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="up" value="false" />
+            <input type="hidden" name="search" value="@Model.SearchTerm" />
+            <input type="hidden" name="page" value="@Model.PageNumber" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Move down"
+                    disabled="@Model.IsLast">
+                <i class="bi bi-arrow-down"></i>
+            </button>
+        </form>
+    }
+
+    <a class="btn btn-sm btn-outline-primary" title="Edit"
+       asp-area="Admin" asp-controller="@Model.ControllerName" asp-action="Edit" asp-route-id="@Model.Id">
+        <i class="bi bi-pencil"></i>
+    </a>
+
+    @*
+        Delete is a POST so it cannot be triggered by a crawler or a prefetch, and it
+        routes through the shared confirmation modal wired up in admin.js.
+    *@
+    <form asp-area="Admin" asp-controller="@Model.ControllerName" asp-action="Delete" method="post"
+          class="d-inline js-confirm-delete" data-item-name="@Model.Label">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+            <i class="bi bi-trash"></i>
+        </button>
+    </form>
+</div>

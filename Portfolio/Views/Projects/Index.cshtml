@@ -1,0 +1,85 @@
+@model ProjectListViewModel
+@{
+    var filters = new Dictionary<string, string?>();
+    if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+    {
+        filters["search"] = Model.SearchTerm;
+    }
+    if (!string.IsNullOrWhiteSpace(Model.SelectedTechnology))
+    {
+        filters["tech"] = Model.SelectedTechnology;
+    }
+
+    var pager = PagerModel.From(
+        Model.Projects, "Index", "Projects", routeValues: filters, itemNoun: "projects");
+}
+
+<section class="pf-page-header">
+    <div class="container">
+        <h1 class="pf-page-title">Projects</h1>
+        <p class="pf-page-subtitle">Things I have designed, built and shipped.</p>
+    </div>
+</section>
+
+<section class="pf-section">
+    <div class="container">
+        <form method="get" asp-action="Index" class="row g-2 align-items-center mb-4">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                    <input type="search" name="search" value="@Model.SearchTerm"
+                           class="form-control" placeholder="Search projects…"
+                           aria-label="Search projects" />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="tech" class="form-select" aria-label="Filter by technology"
+                        onchange="this.form.submit()">
+                    <option value="">All technologies</option>
+                    @foreach (var tech in Model.Technologies)
+                    {
+                        <option value="@tech" selected="@(tech == Model.SelectedTechnology)">@tech</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-accent flex-grow-1">Filter</button>
+                @if (Model.HasFilters)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary" title="Clear filters">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+            </div>
+        </form>
+
+        @if (Model.Projects.TotalCount == 0)
+        {
+            <div class="pf-empty">
+                <i class="bi bi-folder2-open"></i>
+                <p>
+                    @(Model.HasFilters
+                        ? "No projects match those filters."
+                        : "No projects have been published yet.")
+                </p>
+                @if (Model.HasFilters)
+                {
+                    <a asp-action="Index" class="btn btn-sm btn-outline-accent">Clear filters</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var project in Model.Projects.Items)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <partial name="_ProjectCard" model="project" />
+                    </div>
+                }
+            </div>
+
+            <partial name="_Pager" model="pager" />
+        }
+    </div>
+</section>

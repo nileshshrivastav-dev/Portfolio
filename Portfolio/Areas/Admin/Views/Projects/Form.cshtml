@@ -1,0 +1,178 @@
+@model ProjectFormViewModel
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0">@(Model.IsEdit ? "Edit project" : "Add project")</h1>
+    <div class="d-flex gap-2">
+        @if (Model.IsEdit && Model.IsPublished && !string.IsNullOrWhiteSpace(Model.Slug))
+        {
+            <a class="btn btn-sm btn-outline-secondary" asp-area="" asp-controller="Projects"
+               asp-action="Details" asp-route-slug="@Model.Slug" target="_blank" rel="noopener">
+                <i class="bi bi-box-arrow-up-right me-1"></i>View
+            </a>
+        }
+        <a class="btn btn-sm btn-outline-secondary"
+           asp-area="Admin" asp-controller="Projects" asp-action="Index">
+            <i class="bi bi-arrow-left me-1"></i>Back to projects
+        </a>
+    </div>
+</div>
+
+<form asp-area="Admin" asp-controller="Projects"
+      asp-action="@(Model.IsEdit ? "Edit" : "Create")"
+      asp-route-id="@(Model.IsEdit ? Model.Id : (int?)null)"
+      method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Content</h2>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" autofocus />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Slug" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">/projects/</span>
+                            <input asp-for="Slug" class="form-control" placeholder="generated-from-the-title" />
+                        </div>
+                        <div class="form-text">Leave blank to generate one from the title.</div>
+                        <span asp-validation-for="Slug" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="ShortDescription" class="form-label"></label>
+                        <textarea asp-for="ShortDescription" class="form-control" rows="2"
+                                  maxlength="400"></textarea>
+                        <div class="form-text">Shown on project cards and in search results.</div>
+                        <span asp-validation-for="ShortDescription" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="10"
+                                  maxlength="6000"></textarea>
+                        <div class="form-text">Separate paragraphs with a line break.</div>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Technologies" class="form-label"></label>
+                        <input asp-for="Technologies" class="form-control"
+                               placeholder="ASP.NET Core, EF Core, SQL Server" />
+                        <div class="form-text">Comma separated. These also drive the public filter.</div>
+                        <span asp-validation-for="Technologies" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <h2 class="h6 mb-3">Links and dates</h2>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="GitHubUrl" class="form-label"></label>
+                        <input asp-for="GitHubUrl" class="form-control" placeholder="https://github.com/…" />
+                        <span asp-validation-for="GitHubUrl" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="LiveDemoUrl" class="form-label"></label>
+                        <input asp-for="LiveDemoUrl" class="form-control" placeholder="https://…" />
+                        <span asp-validation-for="LiveDemoUrl" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="StartDate" class="form-label"></label>
+                        <input asp-for="StartDate" class="form-control" type="date" />
+                        <span asp-validation-for="StartDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="EndDate" class="form-label"></label>
+                        <input asp-for="EndDate" class="form-control" type="date" />
+                        <span asp-validation-for="EndDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Status" class="form-label"></label>
+                        <select asp-for="Status" class="form-select"
+                                asp-items="EnumExtensions.ToSelectList<ProjectStatus>(Model.Status)"></select>
+                        <span asp-validation-for="Status" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Cover image</h2>
+
+                <img src="@(string.IsNullOrWhiteSpace(Model.CurrentImagePath) ? "/images/project-placeholder.svg" : Model.CurrentImagePath)"
+                     alt="Cover image" class="admin-preview-image-wide mb-2"
+                     data-preview-target="coverImageInput" />
+
+                <input asp-for="CoverImage" class="form-control form-control-sm" type="file"
+                       accept=".jpg,.jpeg,.png,.webp" id="coverImageInput" />
+                <div class="form-text">16:9 works best. Up to 3 MB.</div>
+                <span asp-validation-for="CoverImage" class="text-danger small"></span>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentImagePath))
+                {
+                    <div class="form-check mt-2">
+                        <input asp-for="RemoveImage" class="form-check-input" />
+                        <label asp-for="RemoveImage" class="form-check-label small"></label>
+                    </div>
+                }
+            </div>
+
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Visibility</h2>
+
+                <div class="form-check form-switch mb-2">
+                    <input asp-for="IsPublished" class="form-check-input" role="switch" />
+                    <label asp-for="IsPublished" class="form-check-label"></label>
+                    <div class="form-text">Unpublished projects are hidden from the public site.</div>
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="IsFeatured" class="form-check-input" role="switch" />
+                    <label asp-for="IsFeatured" class="form-check-label"></label>
+                </div>
+
+                <label asp-for="DisplayOrder" class="form-label"></label>
+                <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                <div class="form-text">Leave at 0 to add it to the end of the list.</div>
+
+                @if (Model.IsEdit)
+                {
+                    <div class="small text-secondary mt-3">
+                        <i class="bi bi-eye me-1"></i>@Model.ViewCount view@(Model.ViewCount == 1 ? "" : "s")
+                    </div>
+                }
+            </div>
+
+            <div class="admin-card">
+                <button type="submit" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-check-lg me-1"></i>@(Model.IsEdit ? "Save changes" : "Add project")
+                </button>
+                <a class="btn btn-outline-secondary w-100"
+                   asp-area="Admin" asp-controller="Projects" asp-action="Index">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

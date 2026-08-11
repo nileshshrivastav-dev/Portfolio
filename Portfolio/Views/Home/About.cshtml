@@ -1,0 +1,148 @@
+@model AboutViewModel
+
+<section class="pf-page-header">
+    <div class="container">
+        <h1 class="pf-page-title">About me</h1>
+        <p class="pf-page-subtitle">A bit more about how I work and where I have been.</p>
+    </div>
+</section>
+
+<section class="pf-section">
+    <div class="container">
+        <div class="row gy-5">
+            <div class="col-lg-4">
+                <div class="pf-about-card">
+                    <img src="@Model.Profile.ImageOrPlaceholder" alt="@Model.Profile.FullName"
+                         class="pf-about-photo" />
+
+                    <h2 class="h5 mt-3 mb-1">@Model.Profile.FullName</h2>
+                    <p class="text-accent small mb-3">@Model.Profile.Title</p>
+
+                    <ul class="list-unstyled small mb-3">
+                        @if (!string.IsNullOrWhiteSpace(Model.Profile.Location))
+                        {
+                            <li class="mb-2">
+                                <i class="bi bi-geo-alt me-2 text-accent"></i>@Model.Profile.Location
+                            </li>
+                        }
+                        <li class="mb-2">
+                            <i class="bi bi-envelope me-2 text-accent"></i>
+                            <a href="mailto:@Model.Profile.Email" class="text-reset">@Model.Profile.Email</a>
+                        </li>
+                        @if (!string.IsNullOrWhiteSpace(Model.Profile.Phone))
+                        {
+                            <li class="mb-2">
+                                <i class="bi bi-telephone me-2 text-accent"></i>@Model.Profile.Phone
+                            </li>
+                        }
+                        <li>
+                            <i class="bi bi-briefcase me-2 text-accent"></i>
+                            @Model.Profile.YearsOfExperience years of experience
+                        </li>
+                    </ul>
+
+                    <partial name="_SocialLinks" model="Model.SocialLinks" />
+
+                    @if (Model.ResumeDownloadEnabled)
+                    {
+                        <a class="btn btn-accent btn-sm w-100 mt-3"
+                           asp-controller="Resume" asp-action="Download">
+                            <i class="bi bi-file-earmark-arrow-down me-2"></i>Download Resume
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                @if (Model.AboutParagraphs.Count > 0)
+                {
+                    <div class="pf-prose">
+                        @foreach (var paragraph in Model.AboutParagraphs)
+                        {
+                            <p>@paragraph</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-secondary">@Model.Profile.ShortIntro</p>
+                }
+
+                @if (Model.Educations.Count > 0)
+                {
+                    <h2 class="h4 mt-5 mb-3">Education</h2>
+                    <div class="pf-timeline">
+                        @foreach (var education in Model.Educations)
+                        {
+                            <div class="pf-timeline-item">
+                                <div class="pf-timeline-marker"></div>
+                                <div class="pf-timeline-content">
+                                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                                        <h3 class="h6 mb-1">
+                                            @education.Degree@(string.IsNullOrWhiteSpace(education.FieldOfStudy) ? "" : $", {education.FieldOfStudy}")
+                                        </h3>
+                                        <span class="small text-secondary">@education.DateRange</span>
+                                    </div>
+                                    <div class="text-accent small">@education.Institution</div>
+                                    @if (!string.IsNullOrWhiteSpace(education.Grade))
+                                    {
+                                        <div class="small text-secondary">@education.Grade</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(education.Description))
+                                    {
+                                        <p class="small text-secondary mt-2 mb-0">@education.Description</p>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (Model.Certifications.Count > 0)
+                {
+                    <h2 class="h4 mt-5 mb-3">Certifications</h2>
+                    <div class="row g-3">
+                        @foreach (var certification in Model.Certifications)
+                        {
+                            <div class="col-md-6">
+                                <div class="pf-cert-card h-100">
+                                    <div class="d-flex align-items-start gap-3">
+                                        @if (!string.IsNullOrWhiteSpace(certification.BadgeImagePath))
+                                        {
+                                            <img src="@certification.BadgeImagePath" alt=""
+                                                 class="pf-cert-badge" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-patch-check-fill fs-3 text-accent"></i>
+                                        }
+
+                                        <div class="flex-grow-1">
+                                            <div class="fw-semibold small">@certification.Name</div>
+                                            <div class="small text-secondary">
+                                                @certification.IssuingOrganization ·
+                                                @certification.IssueDate.ToString("MMM yyyy")
+                                            </div>
+                                            @if (certification.IsExpired)
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary mt-1">Expired</span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(certification.CredentialUrl))
+                                            {
+                                                <a href="@certification.CredentialUrl" target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="small d-inline-block mt-1 text-decoration-none">
+                                                    Verify <i class="bi bi-box-arrow-up-right small"></i>
+                                                </a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

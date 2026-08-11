@@ -1,0 +1,69 @@
+@model AdminListViewModel<SocialLink>
+@{
+    var items = Model.Page.Items;
+}
+
+<partial name="_AdminToolbar" model="Model.Toolbar" />
+
+<div class="admin-card p-0">
+    @if (items.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <i class="bi bi-link-45deg fs-2 d-block mb-2 opacity-50"></i>
+            No social links found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:3rem;">#</th>
+                        <th>Platform</th>
+                        <th>URL</th>
+                        <th class="text-center">Visible</th>
+                        <th class="text-end" style="width:12rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < items.Count; i++)
+                    {
+                        var link = items[i];
+                        var isFirst = Model.Page.PageNumber == 1 && i == 0;
+                        var isLast = !Model.Page.HasNextPage && i == items.Count - 1;
+
+                        <tr>
+                            <td class="text-secondary small">@link.DisplayOrder</td>
+                            <td>
+                                <i class="bi @(link.IconClass ?? "bi-link-45deg") me-2"></i>
+                                <span class="fw-semibold">@link.Platform</span>
+                            </td>
+                            <td class="text-truncate" style="max-width:20rem;">
+                                <a href="@link.Url" target="_blank" rel="noopener noreferrer"
+                                   class="small text-decoration-none">@link.Url</a>
+                            </td>
+                            <td class="text-center">
+                                @if (link.IsVisible)
+                                {
+                                    <span class="badge bg-success-subtle text-success">Visible</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">Hidden</span>
+                                }
+                            </td>
+                            <td>
+                                <partial name="_AdminRowActions"
+                                         model="Model.RowActions(link.Id, link.Platform, isFirst, isLast)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager"
+         model='PagerModel.From(Model.Page, "Index", "SocialLinks", "Admin", Model.Filters, "links")' />

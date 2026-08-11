@@ -1,0 +1,150 @@
+@model MessageListViewModel
+@{
+    var items = Model.Page.Items;
+
+    var filters = new Dictionary<string, string?>();
+    if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+    {
+        filters["search"] = Model.SearchTerm;
+    }
+    if (Model.CurrentFilter != "all")
+    {
+        filters["filter"] = Model.CurrentFilter;
+    }
+    if (Model.IncludeArchived)
+    {
+        filters["includeArchived"] = "true";
+    }
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <h1 class="h4 mb-0">Messages</h1>
+        <div class="small text-secondary">
+            @Model.Page.TotalCount message@(Model.Page.TotalCount == 1 ? "" : "s")
+            @if (Model.UnreadCount > 0)
+            {
+                <span class="badge bg-danger ms-1">@Model.UnreadCount unread</span>
+            }
+        </div>
+    </div>
+
+    <form method="get" asp-area="Admin" asp-controller="Messages" asp-action="Index"
+          class="d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group input-group-sm" style="width:16rem;">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input type="search" name="search" value="@Model.SearchTerm" class="form-control"
+                   placeholder="Search messages…" aria-label="Search messages" />
+        </div>
+
+        <select name="filter" class="form-select form-select-sm" style="width:9rem;"
+                onchange="this.form.submit()" aria-label="Filter by read state">
+            <option value="all" selected="@(Model.CurrentFilter == "all")">All</option>
+            <option value="unread" selected="@(Model.CurrentFilter == "unread")">Unread</option>
+            <option value="read" selected="@(Model.CurrentFilter == "read")">Read</option>
+        </select>
+
+        <div class="form-check form-check-inline mb-0">
+            <input type="checkbox" name="includeArchived" value="true" class="form-check-input"
+                   id="includeArchived" checked="@Model.IncludeArchived"
+                   onchange="this.form.submit()" />
+            <label class="form-check-label small" for="includeArchived">Show archived</label>
+        </div>
+
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button>
+    </form>
+</div>
+
+<div class="admin-card p-0">
+    @if (items.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
+            No messages found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:3rem;"></th>
+                        <th>From</th>
+                        <th>Subject</th>
+                        <th style="width:9rem;">Received</th>
+                        <th class="text-end" style="width:12rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var message in items)
+                    {
+                        <tr class="@(message.IsRead ? "" : "fw-semibold") @(message.IsArchived ? "opacity-75" : "")">
+                            <td class="text-center">
+                                @if (message.IsArchived)
+                                {
+                                    <i class="bi bi-archive text-secondary" title="Archived"></i>
+                                }
+                                else if (message.IsRead)
+                                {
+                                    <i class="bi bi-envelope-open text-secondary" title="Read"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-envelope-fill text-primary" title="Unread"></i>
+                                }
+                            </td>
+                            <td>
+                                <div>@message.Name</div>
+                                <div class="small text-secondary fw-normal">@message.Email</div>
+                            </td>
+                            <td>
+                                <a class="text-decoration-none"
+                                   asp-area="Admin" asp-controller="Messages" asp-action="Details"
+                                   asp-route-id="@message.Id">
+                                    @(message.Subject ?? "(no subject)")
+                                </a>
+                                <div class="small text-secondary fw-normal">@message.Preview</div>
+                            </td>
+                            <td class="small text-secondary fw-normal">
+                                @message.ReceivedAtUtc.ToLocalTime().ToString("d MMM yyyy")
+                                <div>@message.ReceivedAtUtc.ToLocalTime().ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <div class="d-flex justify-content-end gap-1">
+                                    <a class="btn btn-sm btn-outline-primary" title="Open"
+                                       asp-area="Admin" asp-controller="Messages" asp-action="Details"
+                                       asp-route-id="@message.Id">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+
+                                    <form asp-area="Admin" asp-controller="Messages" asp-action="Archive"
+                                          method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@message.Id" />
+                                        <input type="hidden" name="archived" value="@((!message.IsArchived).ToString().ToLowerInvariant())" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                title="@(message.IsArchived ? "Restore" : "Archive")">
+                                            <i class="bi @(message.IsArchived ? "bi-arrow-counterclockwise" : "bi-archive")"></i>
+                                        </button>
+                                    </form>
+
+                                    <form asp-area="Admin" asp-controller="Messages" asp-action="Delete"
+                                          method="post" class="d-inline js-confirm-delete"
+                                          data-item-name="the message from @message.Name">
+                                        <input type="hidden" name="id" value="@message.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager"
+         model='PagerModel.From(Model.Page, "Index", "Messages", "Admin", filters, "messages")' />

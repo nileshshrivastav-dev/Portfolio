@@ -1,0 +1,93 @@
+@model SkillFormViewModel
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0">@(Model.IsEdit ? "Edit skill" : "Add skill")</h1>
+    <a class="btn btn-sm btn-outline-secondary" asp-area="Admin" asp-controller="Skills" asp-action="Index">
+        <i class="bi bi-arrow-left me-1"></i>Back to skills
+    </a>
+</div>
+
+<form asp-area="Admin" asp-controller="Skills"
+      asp-action="@(Model.IsEdit ? "Edit" : "Create")"
+      asp-route-id="@(Model.IsEdit ? Model.Id : (int?)null)"
+      method="post" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" autofocus />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="SkillCategoryId" class="form-label"></label>
+                        <select asp-for="SkillCategoryId" asp-items="Model.CategoryOptions" class="form-select">
+                            <option value="">Choose a category…</option>
+                        </select>
+                        <span asp-validation-for="SkillCategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Level" class="form-label"></label>
+                        <select asp-for="Level" class="form-select"
+                                asp-items="EnumExtensions.ToSelectList<SkillLevel>(Model.Level)"></select>
+                        <span asp-validation-for="Level" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="YearsOfExperience" class="form-label"></label>
+                        <input asp-for="YearsOfExperience" class="form-control" type="number" min="0" max="60" />
+                        <span asp-validation-for="YearsOfExperience" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="ProficiencyPercent" class="form-label">
+                            Proficiency — <span id="proficiencyOutput">@Model.ProficiencyPercent</span>%
+                        </label>
+                        <input asp-for="ProficiencyPercent" type="range" class="form-range"
+                               min="0" max="100" step="5" data-range-output="proficiencyOutput" />
+                        <span asp-validation-for="ProficiencyPercent" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Display</h2>
+
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="IsFeatured" class="form-check-input" role="switch" />
+                    <label asp-for="IsFeatured" class="form-check-label"></label>
+                    <div class="form-text">Featured skills appear in the home page highlight strip.</div>
+                </div>
+
+                <label asp-for="DisplayOrder" class="form-label"></label>
+                <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                <div class="form-text">Leave at 0 to add it to the end of the list.</div>
+                <span asp-validation-for="DisplayOrder" class="text-danger small"></span>
+            </div>
+
+            <div class="admin-card">
+                <button type="submit" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-check-lg me-1"></i>@(Model.IsEdit ? "Save changes" : "Add skill")
+                </button>
+                <a class="btn btn-outline-secondary w-100"
+                   asp-area="Admin" asp-controller="Skills" asp-action="Index">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

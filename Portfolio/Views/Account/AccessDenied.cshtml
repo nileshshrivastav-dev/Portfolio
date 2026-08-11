@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Access denied";
+}
+
+<section class="pf-section">
+    <div class="container text-center" style="max-width: 32rem;">
+        <div class="pf-error-code">403</div>
+        <h1 class="h3 mt-2">Access denied</h1>
+        <p class="text-secondary">
+            Your account is signed in but does not have permission to view this page.
+        </p>
+
+        <div class="d-flex justify-content-center gap-2 mt-4">
+            <a class="btn btn-accent" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-house me-2"></i>Back to home
+            </a>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-accent">Sign out</button>
+            </form>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,146 @@
+@model ExperienceFormViewModel
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0">@(Model.IsEdit ? "Edit role" : "Add role")</h1>
+    <a class="btn btn-sm btn-outline-secondary"
+       asp-area="Admin" asp-controller="Experiences" asp-action="Index">
+        <i class="bi bi-arrow-left me-1"></i>Back to experience
+    </a>
+</div>
+
+<form asp-area="Admin" asp-controller="Experiences"
+      asp-action="@(Model.IsEdit ? "Edit" : "Create")"
+      asp-route-id="@(Model.IsEdit ? Model.Id : (int?)null)"
+      method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" asp-for="Id" />
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">The role</h2>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="JobTitle" class="form-label"></label>
+                        <input asp-for="JobTitle" class="form-control" autofocus />
+                        <span asp-validation-for="JobTitle" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CompanyName" class="form-label"></label>
+                        <input asp-for="CompanyName" class="form-control" />
+                        <span asp-validation-for="CompanyName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Location" class="form-label"></label>
+                        <input asp-for="Location" class="form-control" />
+                        <span asp-validation-for="Location" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="EmploymentType" class="form-label"></label>
+                        <select asp-for="EmploymentType" class="form-select"
+                                asp-items="EnumExtensions.ToSelectList<EmploymentType>(Model.EmploymentType)"></select>
+                        <span asp-validation-for="EmploymentType" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="StartDate" class="form-label"></label>
+                        <input asp-for="StartDate" class="form-control" type="date" />
+                        <span asp-validation-for="StartDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="EndDate" class="form-label"></label>
+                        @* Disabled by admin.js while "I currently work here" is ticked. *@
+                        <input asp-for="EndDate" class="form-control" type="date" id="endDateField" />
+                        <span asp-validation-for="EndDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsCurrent" class="form-check-input" role="switch"
+                                   data-disables="endDateField" />
+                            <label asp-for="IsCurrent" class="form-check-label"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <h2 class="h6 mb-3">What you did</h2>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="7" maxlength="4000"></textarea>
+                    <div class="form-text">One achievement per line — each line becomes a bullet point.</div>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Technologies" class="form-label"></label>
+                    <input asp-for="Technologies" class="form-control"
+                           placeholder="C#, ASP.NET Core, EF Core, SQL Server" />
+                    <div class="form-text">Comma separated. Each becomes a badge.</div>
+                    <span asp-validation-for="Technologies" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="admin-card mb-3">
+                <h2 class="h6 mb-3">Company</h2>
+
+                <div class="mb-3">
+                    <label asp-for="CompanyUrl" class="form-label"></label>
+                    <input asp-for="CompanyUrl" class="form-control" placeholder="https://example.com" />
+                    <span asp-validation-for="CompanyUrl" class="text-danger small"></span>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentLogoPath))
+                {
+                    <img src="@Model.CurrentLogoPath" alt="Current logo"
+                         class="admin-preview-image mb-2" data-preview-target="logoInput" />
+                }
+
+                <label asp-for="Logo" class="form-label"></label>
+                <input asp-for="Logo" class="form-control form-control-sm" type="file"
+                       accept=".jpg,.jpeg,.png,.webp,.svg" id="logoInput" />
+                <div class="form-text">Up to 3 MB.</div>
+                <span asp-validation-for="Logo" class="text-danger small"></span>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentLogoPath))
+                {
+                    <div class="form-check mt-2">
+                        <input asp-for="RemoveLogo" class="form-check-input" />
+                        <label asp-for="RemoveLogo" class="form-check-label small"></label>
+                    </div>
+                }
+            </div>
+
+            <div class="admin-card mb-3">
+                <label asp-for="DisplayOrder" class="form-label"></label>
+                <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                <div class="form-text">Leave at 0 to add it to the end of the list.</div>
+            </div>
+
+            <div class="admin-card">
+                <button type="submit" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-check-lg me-1"></i>@(Model.IsEdit ? "Save changes" : "Add role")
+                </button>
+                <a class="btn btn-outline-secondary w-100"
+                   asp-area="Admin" asp-controller="Experiences" asp-action="Index">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

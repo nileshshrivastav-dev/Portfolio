@@ -1,0 +1,138 @@
+@model ContactViewModel
+
+<section class="pf-page-header">
+    <div class="container">
+        <h1 class="pf-page-title">Get in touch</h1>
+        <p class="pf-page-subtitle">
+            Questions, opportunities or just to say hello — the form goes straight to my inbox.
+        </p>
+    </div>
+</section>
+
+<section class="pf-section">
+    <div class="container">
+        <div class="row gy-4">
+            <div class="col-lg-5">
+                <div class="pf-contact-info h-100">
+                    <h2 class="h5 mb-4">Contact details</h2>
+
+                    @if (Model.Profile is not null)
+                    {
+                        <div class="d-flex align-items-start gap-3 mb-3">
+                            <span class="pf-contact-icon"><i class="bi bi-envelope"></i></span>
+                            <div>
+                                <div class="small text-secondary">Email</div>
+                                <a href="mailto:@Model.Profile.Email" class="fw-medium text-reset">
+                                    @Model.Profile.Email
+                                </a>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Profile.Phone))
+                        {
+                            <div class="d-flex align-items-start gap-3 mb-3">
+                                <span class="pf-contact-icon"><i class="bi bi-telephone"></i></span>
+                                <div>
+                                    <div class="small text-secondary">Phone</div>
+                                    <div class="fw-medium">@Model.Profile.Phone</div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Profile.Location))
+                        {
+                            <div class="d-flex align-items-start gap-3 mb-3">
+                                <span class="pf-contact-icon"><i class="bi bi-geo-alt"></i></span>
+                                <div>
+                                    <div class="small text-secondary">Location</div>
+                                    <div class="fw-medium">@Model.Profile.Location</div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (Model.Profile.AvailableForHire)
+                        {
+                            <div class="pf-availability mt-4">
+                                <span class="pf-availability-dot"></span> Currently open to opportunities
+                            </div>
+                        }
+                    }
+
+                    <hr class="my-4" />
+
+                    <div class="small text-secondary mb-2">Find me online</div>
+                    <partial name="_SocialLinks" model="Model.SocialLinks" />
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="pf-form-card">
+                    @if (!Model.ContactFormEnabled)
+                    {
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            The contact form is currently closed. Please use the email address listed.
+                        </div>
+                    }
+                    else
+                    {
+                        <h2 class="h5 mb-4">Send a message</h2>
+
+                        <form asp-controller="Home" asp-action="Contact" method="post" novalidate>
+                            @if (!ViewData.ModelState.IsValid)
+                            {
+                                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                            }
+
+                            @* Honeypot: hidden from people, tempting to bots. *@
+                            <div class="pf-honeypot" aria-hidden="true">
+                                <label asp-for="Website">Website</label>
+                                <input asp-for="Website" tabindex="-1" autocomplete="off" />
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Name" class="form-label"></label>
+                                    <input asp-for="Name" class="form-control" autocomplete="name" />
+                                    <span asp-validation-for="Name" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="Email" class="form-label"></label>
+                                    <input asp-for="Email" class="form-control" autocomplete="email" />
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-12">
+                                    <label asp-for="Subject" class="form-label"></label>
+                                    <input asp-for="Subject" class="form-control" />
+                                    <span asp-validation-for="Subject" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-12">
+                                    <label asp-for="Message" class="form-label"></label>
+                                    <textarea asp-for="Message" class="form-control" rows="6"
+                                              maxlength="4000" data-char-counter="messageCount"></textarea>
+                                    <div class="d-flex justify-content-between">
+                                        <span asp-validation-for="Message" class="text-danger small"></span>
+                                        <span class="small text-secondary"><span id="messageCount">0</span>/4000</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-accent px-4">
+                                        <i class="bi bi-send me-2"></i>Send message
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

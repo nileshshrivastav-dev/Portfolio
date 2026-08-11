@@ -1,0 +1,76 @@
+@model PagerModel
+
+@functions {
+    // Merges the caller's filters with a page number so every link keeps the
+    // current search and filter state.
+    private Dictionary<string, string?> RouteFor(int page)
+    {
+        var values = new Dictionary<string, string?>(Model.RouteValues)
+        {
+            ["page"] = page.ToString()
+        };
+
+        if (Model.Area is not null)
+        {
+            values["area"] = Model.Area;
+        }
+
+        return values;
+    }
+}
+
+@if (Model.TotalCount > 0)
+{
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-4">
+        <div class="small text-secondary">
+            Showing @Model.FirstItemOnPage–@Model.LastItemOnPage of @Model.TotalCount @Model.ItemNoun
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="@Model.Action" asp-controller="@Model.Controller"
+                           asp-all-route-data="RouteFor(Model.PageNumber - 1)" aria-label="Previous">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    @if (Model.PageNumber > 3)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-action="@Model.Action" asp-controller="@Model.Controller"
+                               asp-all-route-data="RouteFor(1)">1</a>
+                        </li>
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    }
+
+                    @foreach (var pageNumber in Model.VisiblePages())
+                    {
+                        <li class="page-item @(pageNumber == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" asp-action="@Model.Action" asp-controller="@Model.Controller"
+                               asp-all-route-data="RouteFor(pageNumber)">@pageNumber</a>
+                        </li>
+                    }
+
+                    @if (Model.PageNumber < Model.TotalPages - 2)
+                    {
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                        <li class="page-item">
+                            <a class="page-link" asp-action="@Model.Action" asp-controller="@Model.Controller"
+                               asp-all-route-data="RouteFor(Model.TotalPages)">@Model.TotalPages</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                        <a class="page-link" asp-action="@Model.Action" asp-controller="@Model.Controller"
+                           asp-all-route-data="RouteFor(Model.PageNumber + 1)" aria-label="Next">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}

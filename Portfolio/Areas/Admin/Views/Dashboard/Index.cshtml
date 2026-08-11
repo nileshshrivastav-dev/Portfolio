@@ -1,0 +1,153 @@
+@model DashboardStatistics
+@{
+    var tiles = new (string Label, int Value, string Icon, string Controller)[]
+    {
+        ("Projects", Model.ProjectCount, "bi-kanban", "Projects"),
+        ("Skills", Model.SkillCount, "bi-stars", "Skills"),
+        ("Roles", Model.ExperienceCount, "bi-briefcase", "Experiences"),
+        ("Qualifications", Model.EducationCount, "bi-mortarboard", "Education"),
+        ("Certifications", Model.CertificationCount, "bi-patch-check", "Certifications"),
+        ("Messages", Model.TotalMessageCount, "bi-envelope", "Messages")
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 mb-1">Dashboard</h1>
+        <p class="text-secondary small mb-0">Everything on the public site, at a glance.</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" asp-area="" asp-controller="Home" asp-action="Index"
+       target="_blank" rel="noopener">
+        <i class="bi bi-box-arrow-up-right me-1"></i>View public site
+    </a>
+</div>
+
+@if (Model.ProfileNeedsAttention)
+{
+    <div class="alert alert-warning d-flex align-items-start">
+        <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i>
+        <div class="flex-grow-1">
+            Your profile still has no biography. The About page will look empty until you add one.
+        </div>
+        <a class="btn btn-sm btn-warning ms-3" asp-area="Admin" asp-controller="Profile" asp-action="Index">
+            Edit profile
+        </a>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    @foreach (var tile in tiles)
+    {
+        <div class="col-6 col-lg-4 col-xl-2">
+            <a class="admin-stat-card" asp-area="Admin" asp-controller="@tile.Controller" asp-action="Index">
+                <i class="bi @tile.Icon"></i>
+                <div class="admin-stat-value">@tile.Value</div>
+                <div class="admin-stat-label">@tile.Label</div>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-card h-100">
+            <div class="text-secondary small">Published projects</div>
+            <div class="h3 mb-0">@Model.PublishedProjectCount <span class="text-secondary fs-6">of @Model.ProjectCount</span></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-card h-100">
+            <div class="text-secondary small">Total project views</div>
+            <div class="h3 mb-0">@Model.TotalProjectViews</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="admin-card h-100">
+            <div class="text-secondary small">Unread messages</div>
+            <div class="h3 mb-0">
+                @Model.UnreadMessageCount
+                @if (Model.UnreadMessageCount > 0)
+                {
+                    <a class="btn btn-sm btn-primary ms-2" asp-area="Admin" asp-controller="Messages"
+                       asp-action="Index" asp-route-filter="unread">Read them</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="admin-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Recent messages</h2>
+                <a class="small text-decoration-none" asp-area="Admin" asp-controller="Messages"
+                   asp-action="Index">View all</a>
+            </div>
+
+            @if (Model.RecentMessages.Count == 0)
+            {
+                <p class="text-secondary small mb-0">No messages yet.</p>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var message in Model.RecentMessages)
+                    {
+                        <a class="list-group-item list-group-item-action px-0"
+                           asp-area="Admin" asp-controller="Messages" asp-action="Details"
+                           asp-route-id="@message.Id">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="min-w-0">
+                                    <div class="fw-semibold small text-truncate">
+                                        @if (!message.IsRead)
+                                        {
+                                            <span class="badge bg-primary me-1">New</span>
+                                        }
+                                        @(message.Subject ?? "(no subject)")
+                                    </div>
+                                    <div class="small text-secondary text-truncate">
+                                        @message.Name · @message.Email
+                                    </div>
+                                    <div class="small text-secondary text-truncate">@message.Preview</div>
+                                </div>
+                                <span class="small text-secondary text-nowrap">
+                                    @message.ReceivedAtUtc.ToLocalTime().ToString("d MMM")
+                                </span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="admin-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Most viewed projects</h2>
+                <a class="small text-decoration-none" asp-area="Admin" asp-controller="Projects"
+                   asp-action="Index">Manage</a>
+            </div>
+
+            @if (Model.MostViewedProjects.Count == 0)
+            {
+                <p class="text-secondary small mb-0">No projects yet.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var project in Model.MostViewedProjects)
+                    {
+                        <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span class="small text-truncate me-2">@project.Title</span>
+                            <span class="badge bg-secondary-subtle text-secondary">
+                                <i class="bi bi-eye me-1"></i>@project.ViewCount
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

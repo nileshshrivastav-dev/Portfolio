@@ -1,0 +1,36 @@
+@model AdminToolbarModel
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <h1 class="h4 mb-0">@Model.Title</h1>
+        <div class="small text-secondary">@Model.TotalCount record@(Model.TotalCount == 1 ? "" : "s")</div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.ShowSearch)
+        {
+            <form method="get" asp-area="Admin" asp-controller="@Model.ControllerName" asp-action="Index"
+                  class="d-flex gap-2">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="search" name="search" value="@Model.SearchTerm" class="form-control"
+                           placeholder="Search…" aria-label="Search @Model.Title" />
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Search</button>
+                @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                {
+                    <a class="btn btn-sm btn-outline-secondary"
+                       asp-area="Admin" asp-controller="@Model.ControllerName" asp-action="Index"
+                       title="Clear search">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+            </form>
+        }
+
+        <a class="btn btn-sm btn-primary"
+           asp-area="Admin" asp-controller="@Model.ControllerName" asp-action="Create">
+            <i class="bi bi-plus-lg me-1"></i>@Model.CreateButtonText
+        </a>
+    </div>
+</div>

@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "Setup required";
+}
+
+<section class="pf-section">
+    <div class="container" style="max-width: 40rem;">
+        <div class="pf-empty">
+            <i class="bi bi-tools"></i>
+            <h1 class="h4 mt-3">This portfolio has not been set up yet</h1>
+            <p class="text-secondary">
+                No profile record was found in the database. Run
+                <code>dotnet ef database update</code> and restart the application — the seeder
+                creates the profile, the owner account and some starter content.
+            </p>
+            <a class="btn btn-accent mt-2" asp-controller="Account" asp-action="Login">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Sign in to the admin panel
+            </a>
+        </div>
+    </div>
+</section>

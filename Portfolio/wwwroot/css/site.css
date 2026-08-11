@@ -1,0 +1,655 @@
+/* ==========================================================================
+   Portfolio — public site styles
+   Layered on top of Bootstrap 5 rather than replacing it. Everything is scoped
+   with a .pf- prefix so Bootstrap upgrades cannot collide with these rules.
+   The --pf-accent value is written inline by the layout from site settings.
+   ========================================================================== */
+
+:root {
+    --pf-accent: #0d6efd;
+    --pf-accent-soft: rgba(13, 110, 253, .12);
+    --pf-accent-hover: #0b5ed7;
+
+    --pf-ink: #101828;
+    --pf-ink-muted: #667085;
+    --pf-surface: #ffffff;
+    --pf-surface-muted: #f8fafc;
+    --pf-border: #e4e7ec;
+
+    --pf-radius: 0.75rem;
+    --pf-radius-lg: 1.25rem;
+    --pf-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+    --pf-shadow-lg: 0 12px 32px -12px rgba(16, 24, 40, .18);
+}
+
+/*
+   Derive the soft and hover shades from whatever accent the admin picked.
+   Guarded by @supports so browsers without color-mix keep the static fallbacks
+   defined above.
+*/
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+    :root {
+        --pf-accent-soft: color-mix(in srgb, var(--pf-accent) 12%, transparent);
+        --pf-accent-hover: color-mix(in srgb, var(--pf-accent) 85%, black);
+    }
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    color: var(--pf-ink);
+    background: var(--pf-surface);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+/* Respect a reader's reduced-motion preference for every animation below. */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+    }
+}
+
+.skip-link {
+    position: absolute;
+    top: .5rem;
+    left: .5rem;
+    z-index: 1080;
+    padding: .5rem .75rem;
+    background: var(--pf-accent);
+    color: #fff;
+    border-radius: .5rem;
+}
+
+/* --------------------------------------------------------------- buttons */
+
+.btn-accent {
+    background-color: var(--pf-accent);
+    border-color: var(--pf-accent);
+    color: #fff;
+}
+
+.btn-accent:hover,
+.btn-accent:focus {
+    background-color: var(--pf-accent-hover);
+    border-color: var(--pf-accent-hover);
+    color: #fff;
+}
+
+.btn-outline-accent {
+    border: 1px solid var(--pf-accent);
+    color: var(--pf-accent);
+    background: transparent;
+}
+
+.btn-outline-accent:hover,
+.btn-outline-accent:focus {
+    background-color: var(--pf-accent);
+    color: #fff;
+}
+
+.text-accent {
+    color: var(--pf-accent) !important;
+}
+
+a {
+    color: var(--pf-accent);
+}
+
+/* ---------------------------------------------------------------- navbar */
+
+.pf-navbar {
+    background: rgba(255, 255, 255, .88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--pf-border);
+    padding-block: .65rem;
+}
+
+.pf-navbar .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 600;
+    color: var(--pf-ink);
+}
+
+.pf-brand-mark {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: .6rem;
+    background: var(--pf-accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: .95rem;
+}
+
+.pf-navbar .nav-link {
+    color: var(--pf-ink-muted);
+    font-weight: 500;
+    padding-inline: .85rem;
+    border-radius: .5rem;
+}
+
+.pf-navbar .nav-link:hover,
+.pf-navbar .nav-link:focus,
+.pf-navbar .nav-link.active {
+    color: var(--pf-accent);
+    background: var(--pf-accent-soft);
+}
+
+/* ------------------------------------------------------------------ hero */
+
+.pf-hero {
+    padding-block: clamp(3rem, 8vw, 6rem);
+    background:
+        radial-gradient(60rem 30rem at 85% -10%, var(--pf-accent-soft), transparent 60%),
+        var(--pf-surface);
+}
+
+.pf-availability {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .35rem .8rem;
+    border-radius: 2rem;
+    background: rgba(22, 163, 74, .1);
+    color: #15803d;
+    font-size: .8rem;
+    font-weight: 500;
+}
+
+.pf-availability-dot {
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: #16a34a;
+    animation: pf-pulse 2s ease-in-out infinite;
+}
+
+@keyframes pf-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .35; }
+}
+
+.pf-hero-name {
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-bottom: .5rem;
+}
+
+.pf-hero-title {
+    font-size: clamp(1.05rem, 2vw, 1.35rem);
+    color: var(--pf-accent);
+    font-weight: 500;
+    margin-bottom: 1rem;
+}
+
+.pf-hero-intro {
+    color: var(--pf-ink-muted);
+    font-size: 1.05rem;
+    max-width: 34rem;
+    line-height: 1.7;
+}
+
+.pf-hero-portrait {
+    position: relative;
+    max-width: 22rem;
+    margin-inline: auto;
+    z-index: 0;
+}
+
+.pf-hero-portrait img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--pf-radius-lg);
+    box-shadow: var(--pf-shadow-lg);
+    position: relative;
+    z-index: 1;
+}
+
+/* Offset accent frame behind the portrait. */
+.pf-hero-portrait::after {
+    content: "";
+    position: absolute;
+    inset: 1rem -1rem -1rem 1rem;
+    border: 2px solid var(--pf-accent);
+    border-radius: var(--pf-radius-lg);
+    z-index: 0;
+}
+
+/* ----------------------------------------------------------------- stats */
+
+.pf-stat {
+    padding: 1.25rem;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-surface);
+    height: 100%;
+}
+
+.pf-stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--pf-accent);
+    line-height: 1.1;
+}
+
+.pf-stat-label {
+    font-size: .8rem;
+    color: var(--pf-ink-muted);
+    margin-top: .25rem;
+}
+
+/* -------------------------------------------------------------- sections */
+
+.pf-section {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.pf-section-muted {
+    background: var(--pf-surface-muted);
+}
+
+.pf-section-title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+
+.pf-page-header {
+    padding-block: clamp(2rem, 5vw, 3.25rem);
+    background: var(--pf-surface-muted);
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-page-title {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-bottom: .35rem;
+}
+
+.pf-page-subtitle {
+    color: var(--pf-ink-muted);
+    margin-bottom: 0;
+}
+
+.pf-cta {
+    background: var(--pf-surface-muted);
+}
+
+.pf-prose p {
+    color: var(--pf-ink-muted);
+    line-height: 1.8;
+    margin-bottom: 1.1rem;
+}
+
+.pf-prose h2 {
+    margin-top: 2rem;
+    margin-bottom: .75rem;
+    font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- badges */
+
+.pf-badge-tech {
+    background: var(--pf-accent-soft);
+    color: var(--pf-accent);
+    font-weight: 500;
+    font-size: .72rem;
+    padding: .3rem .55rem;
+    border-radius: .4rem;
+}
+
+.pf-badge-featured {
+    position: absolute;
+    top: .75rem;
+    left: .75rem;
+    background: var(--pf-accent);
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 500;
+}
+
+.pf-badge-current {
+    background: rgba(22, 163, 74, .12);
+    color: #15803d;
+    font-size: .7rem;
+}
+
+.pf-skill-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .45rem .9rem;
+    border: 1px solid var(--pf-border);
+    border-radius: 2rem;
+    background: var(--pf-surface);
+    font-size: .875rem;
+    font-weight: 500;
+    transition: border-color .15s ease, color .15s ease;
+}
+
+.pf-skill-pill:hover {
+    border-color: var(--pf-accent);
+    color: var(--pf-accent);
+}
+
+/* --------------------------------------------------------- project cards */
+
+.pf-project-card {
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    overflow: hidden;
+    box-shadow: var(--pf-shadow);
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.pf-project-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--pf-shadow-lg);
+}
+
+.pf-project-thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    background: var(--pf-surface-muted);
+    overflow: hidden;
+}
+
+.pf-project-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .3s ease;
+}
+
+.pf-project-card:hover .pf-project-thumb img {
+    transform: scale(1.04);
+}
+
+.stretched-link-title {
+    color: var(--pf-ink);
+    text-decoration: none;
+}
+
+.stretched-link-title:hover {
+    color: var(--pf-accent);
+}
+
+.pf-project-hero {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 1px solid var(--pf-border);
+}
+
+/* -------------------------------------------------------------- timeline */
+
+.pf-timeline {
+    position: relative;
+    padding-left: 1.75rem;
+}
+
+.pf-timeline::before {
+    content: "";
+    position: absolute;
+    left: .4rem;
+    top: .4rem;
+    bottom: .4rem;
+    width: 2px;
+    background: var(--pf-border);
+}
+
+.pf-timeline-item {
+    position: relative;
+    padding-bottom: 2rem;
+}
+
+.pf-timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.pf-timeline-marker {
+    position: absolute;
+    left: -1.75rem;
+    top: .35rem;
+    width: .85rem;
+    height: .85rem;
+    border-radius: 50%;
+    background: var(--pf-surface);
+    border: 2px solid var(--pf-border);
+}
+
+.pf-timeline-marker.is-current {
+    background: var(--pf-accent);
+    border-color: var(--pf-accent);
+    box-shadow: 0 0 0 4px var(--pf-accent-soft);
+}
+
+.pf-timeline-content {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-surface);
+}
+
+.pf-company-logo {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: contain;
+    border-radius: .5rem;
+    border: 1px solid var(--pf-border);
+    background: #fff;
+    padding: .25rem;
+}
+
+.pf-highlights {
+    padding-left: 1.1rem;
+    color: var(--pf-ink-muted);
+    font-size: .9rem;
+    line-height: 1.7;
+}
+
+.pf-highlights li::marker {
+    color: var(--pf-accent);
+}
+
+/* ---------------------------------------------------------------- cards */
+
+.pf-skill-card,
+.pf-cert-card,
+.pf-side-card,
+.pf-about-card,
+.pf-contact-info,
+.pf-form-card {
+    padding: 1.5rem;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-surface);
+    box-shadow: var(--pf-shadow);
+}
+
+.pf-skill-icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: .6rem;
+    background: var(--pf-accent-soft);
+    color: var(--pf-accent);
+}
+
+.pf-skill-row + .pf-skill-row {
+    margin-top: 1rem;
+}
+
+.pf-skill-progress {
+    height: .4rem;
+    background: var(--pf-surface-muted);
+    border-radius: 1rem;
+}
+
+.pf-skill-bar {
+    width: 0;
+    background: var(--pf-accent);
+    border-radius: 1rem;
+    transition: width .9s cubic-bezier(.22, 1, .36, 1);
+}
+
+.pf-cert-badge {
+    width: 2.75rem;
+    height: 2.75rem;
+    object-fit: contain;
+}
+
+.pf-about-photo {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--pf-radius);
+}
+
+/* --------------------------------------------------------------- contact */
+
+.pf-contact-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: .6rem;
+    background: var(--pf-accent-soft);
+    color: var(--pf-accent);
+}
+
+/*
+   The honeypot must be invisible to people but still reachable and fillable by a
+   naive bot, so it is moved off-screen rather than set to display:none.
+*/
+.pf-honeypot {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.pf-auth-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: .85rem;
+    background: var(--pf-accent-soft);
+    color: var(--pf-accent);
+    font-size: 1.35rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--pf-accent);
+    box-shadow: 0 0 0 .2rem var(--pf-accent-soft);
+}
+
+/* ------------------------------------------------------------------ misc */
+
+.pf-social {
+    padding: 0;
+}
+
+.pf-social-link {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: .6rem;
+    border: 1px solid var(--pf-border);
+    color: var(--pf-ink-muted);
+    text-decoration: none;
+    transition: all .15s ease;
+}
+
+.pf-social-link:hover {
+    background: var(--pf-accent);
+    border-color: var(--pf-accent);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+.pf-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--pf-ink-muted);
+}
+
+.pf-empty i {
+    font-size: 2.5rem;
+    opacity: .4;
+}
+
+.pf-error-code {
+    font-size: clamp(4rem, 14vw, 7rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--pf-accent);
+    opacity: .2;
+}
+
+.pf-footer {
+    flex-shrink: 0;
+    padding-block: 2.5rem;
+    border-top: 1px solid var(--pf-border);
+    background: var(--pf-surface-muted);
+}
+
+.pf-back-to-top {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1030;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: var(--pf-shadow-lg);
+}
+
+/* Fade-in used by the IntersectionObserver in site.js. */
+.pf-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity .5s ease, transform .5s ease;
+}
+
+.pf-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+@media print {
+    .pf-navbar,
+    .pf-footer,
+    .pf-back-to-top,
+    .skip-link {
+        display: none !important;
+    }
+}

@@ -1,0 +1,90 @@
+@model AdminListViewModel<Certification>
+@{
+    var items = Model.Page.Items;
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+}
+
+<partial name="_AdminToolbar" model="Model.Toolbar" />
+
+<div class="admin-card p-0">
+    @if (items.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <i class="bi bi-patch-check fs-2 d-block mb-2 opacity-50"></i>
+            No certifications found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:3rem;">#</th>
+                        <th>Certification</th>
+                        <th>Issued by</th>
+                        <th>Issued</th>
+                        <th>Expires</th>
+                        <th class="text-end" style="width:12rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < items.Count; i++)
+                    {
+                        var certification = items[i];
+                        var isExpired = certification.ExpiryDate is not null
+                                        && certification.ExpiryDate < today;
+                        var isFirst = Model.Page.PageNumber == 1 && i == 0;
+                        var isLast = !Model.Page.HasNextPage && i == items.Count - 1;
+
+                        <tr>
+                            <td class="text-secondary small">@certification.DisplayOrder</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrWhiteSpace(certification.BadgeImagePath))
+                                    {
+                                        <img src="@certification.BadgeImagePath" alt=""
+                                             class="admin-table-thumb" />
+                                    }
+                                    <div>
+                                        <div class="fw-semibold">@certification.Name</div>
+                                        @if (!string.IsNullOrWhiteSpace(certification.CredentialUrl))
+                                        {
+                                            <a href="@certification.CredentialUrl" target="_blank"
+                                               rel="noopener noreferrer" class="small text-decoration-none">
+                                                Credential <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@certification.IssuingOrganization</td>
+                            <td class="small">@certification.IssueDate.ToString("MMM yyyy")</td>
+                            <td class="small">
+                                @if (certification.ExpiryDate is null)
+                                {
+                                    <span class="text-secondary">Never</span>
+                                }
+                                else
+                                {
+                                    @certification.ExpiryDate.Value.ToString("MMM yyyy")
+                                    if (isExpired)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger ms-1">Expired</span>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                <partial name="_AdminRowActions"
+                                         model="Model.RowActions(certification.Id, certification.Name, isFirst, isLast)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager"
+         model='PagerModel.From(Model.Page, "Index", "Certifications", "Admin", Model.Filters, "certifications")' />

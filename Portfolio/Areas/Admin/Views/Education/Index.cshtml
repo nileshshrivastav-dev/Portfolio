@@ -1,0 +1,64 @@
+@model AdminListViewModel<Education>
+@{
+    var items = Model.Page.Items;
+}
+
+<partial name="_AdminToolbar" model="Model.Toolbar" />
+
+<div class="admin-card p-0">
+    @if (items.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <i class="bi bi-mortarboard fs-2 d-block mb-2 opacity-50"></i>
+            No qualifications found.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:3rem;">#</th>
+                        <th>Degree</th>
+                        <th>Institution</th>
+                        <th>Grade</th>
+                        <th>Period</th>
+                        <th class="text-end" style="width:12rem;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < items.Count; i++)
+                    {
+                        var education = items[i];
+                        var isFirst = Model.Page.PageNumber == 1 && i == 0;
+                        var isLast = !Model.Page.HasNextPage && i == items.Count - 1;
+
+                        <tr>
+                            <td class="text-secondary small">@education.DisplayOrder</td>
+                            <td>
+                                <div class="fw-semibold">@education.Degree</div>
+                                @if (!string.IsNullOrWhiteSpace(education.FieldOfStudy))
+                                {
+                                    <div class="small text-secondary">@education.FieldOfStudy</div>
+                                }
+                            </td>
+                            <td>@education.Institution</td>
+                            <td class="small">@(education.Grade ?? "—")</td>
+                            <td class="small">
+                                @DateRangeHelper.Format(education.StartDate, education.EndDate)
+                            </td>
+                            <td>
+                                <partial name="_AdminRowActions"
+                                         model="Model.RowActions(education.Id, education.Degree, isFirst, isLast)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_Pager"
+         model='PagerModel.From(Model.Page, "Index", "Education", "Admin", Model.Filters, "qualifications")' />
