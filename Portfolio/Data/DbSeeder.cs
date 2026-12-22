@@ -28,15 +28,20 @@ public static class DbSeeder
         await context.Database.MigrateAsync();
 
         await SeedRolesAsync(roleManager, logger);
-        await SeedAdminUserAsync(userManager, config, logger);
+        await SeedAdminUserAsync(userManager, config, sp.GetRequiredService<IHostEnvironment>(), logger);
         await SeedSiteSettingAsync(context, logger);
-        await SeedProfileAsync(context, logger);
-        await SeedSocialLinksAsync(context, logger);
-        await SeedSkillsAsync(context, logger);
-        await SeedExperienceAsync(context, logger);
-        await SeedEducationAsync(context, logger);
-        await SeedProjectsAsync(context, logger);
-        await SeedCertificationsAsync(context, logger);
+        // The profile is the initialisation marker. Do not re-insert demo rows
+        // when the owner intentionally deletes all records from a section.
+        if (!await context.Profiles.AnyAsync())
+        {
+            await SeedSocialLinksAsync(context, logger);
+            await SeedSkillsAsync(context, logger);
+            await SeedExperienceAsync(context, logger);
+            await SeedEducationAsync(context, logger);
+            await SeedProjectsAsync(context, logger);
+            await SeedCertificationsAsync(context, logger);
+            await SeedProfileAsync(context, logger);
+        }
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager, ILogger logger)
@@ -46,41 +51,54 @@ public static class DbSeeder
             return;
         }
 
-        await roleManager.CreateAsync(new IdentityRole(AdminRole));
+        EnsureSucceeded(await roleManager.CreateAsync(new IdentityRole(AdminRole)), "create the admin role");
         logger.LogInformation("Created role {Role}.", AdminRole);
     }
 
     private static async Task SeedAdminUserAsync(
-        UserManager<ApplicationUser> userManager, IConfiguration config, ILogger logger)
+        UserManager<ApplicationUser> userManager, IConfiguration config,
+        IHostEnvironment environment, ILogger logger)
     {
         var email = config["AdminUser:Email"] ?? "admin@portfolio.local";
-        var password = config["AdminUser:Password"] ?? "Admin@123456";
         var fullName = config["AdminUser:FullName"] ?? "Portfolio Admin";
+        var user = await userManager.FindByEmailAsync(email);
 
-        if (await userManager.FindByEmailAsync(email) is not null)
+        if (user is null)
         {
-            return;
+            var password = config["AdminUser:Password"];
+            if (string.IsNullOrWhiteSpace(password) ||
+                (!environment.IsDevelopment() && password == "Admin@123456"))
+            {
+                throw new InvalidOperationException(
+                    "Configure a unique AdminUser:Password before the first application startup.");
+            }
+
+            user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                FullName = fullName
+            };
+
+            EnsureSucceeded(await userManager.CreateAsync(user, password), "create the seed admin account");
+            logger.LogInformation("Created seed admin account {Email}.", email);
         }
 
-        var user = new ApplicationUser
+        // Repair a partially completed seed without changing an existing password.
+        if (!await userManager.IsInRoleAsync(user, AdminRole))
         {
-            UserName = email,
-            Email = email,
-            EmailConfirmed = true,
-            FullName = fullName
-        };
+            EnsureSucceeded(await userManager.AddToRoleAsync(user, AdminRole), "assign the admin role");
+        }
+    }
 
-        var result = await userManager.CreateAsync(user, password);
+    private static void EnsureSucceeded(IdentityResult result, string operation)
+    {
         if (!result.Succeeded)
         {
-            logger.LogError(
-                "Could not create the seed admin account: {Errors}",
+            throw new InvalidOperationException($"Could not {operation}: " +
                 string.Join("; ", result.Errors.Select(e => e.Description)));
-            return;
         }
-
-        await userManager.AddToRoleAsync(user, AdminRole);
-        logger.LogInformation("Created seed admin account {Email}.", email);
     }
 
     private static async Task SeedSiteSettingAsync(ApplicationDbContext context, ILogger logger)

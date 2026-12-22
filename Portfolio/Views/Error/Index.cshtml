@@ -1,8 +1,19 @@
 @model ErrorViewModel
 @{
-    ViewData["Title"] = Model.Title;
+    Layout = null;
 }
 
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Model.Title</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<main>
 <section class="pf-section">
     <div class="container text-center" style="max-width: 34rem;">
         <div class="pf-error-code">@Model.StatusCode</div>
@@ -10,10 +21,10 @@
         <p class="text-secondary">@Model.Message</p>
 
         <div class="d-flex justify-content-center gap-2 mt-4">
-            <a class="btn btn-accent" asp-controller="Home" asp-action="Index">
+            <a class="btn btn-accent" asp-area="" asp-controller="Home" asp-action="Index">
                 <i class="bi bi-house me-2"></i>Back to home
             </a>
-            <a class="btn btn-outline-accent" asp-controller="Projects" asp-action="Index">
+            <a class="btn btn-outline-accent" asp-area="" asp-controller="Projects" asp-action="Index">
                 Browse projects
             </a>
         </div>
@@ -29,3 +40,6 @@
         }
     </div>
 </section>
+</main>
+</body>
+</html>

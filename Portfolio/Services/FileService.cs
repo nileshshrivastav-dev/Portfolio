@@ -25,7 +25,7 @@ public class FileService : IFileService
 
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"
+        ".jpg", ".jpeg", ".png", ".gif", ".webp"
     };
 
     private static readonly HashSet<string> DocumentExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -34,8 +34,7 @@ public class FileService : IFileService
     };
 
     /// <summary>
-    /// Leading bytes each format must start with. SVG is text, so it is checked
-    /// separately; DOCX is a ZIP container and shares the PK signature.
+    /// Leading bytes each format must start with. WEBP and DOCX require additional checks.
     /// </summary>
     private static readonly Dictionary<string, byte[][]> Signatures = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -74,13 +73,13 @@ public class FileService : IFileService
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         var isImage = ImageExtensions.Contains(extension);
-        var isDocument = DocumentExtensions.Contains(extension);
 
-        if (!isImage && !isDocument)
+        var isResume = folder.Equals(UploadFolders.Resumes, StringComparison.OrdinalIgnoreCase);
+        var allowedExtensions = isResume ? DocumentExtensions : ImageExtensions;
+        if (!allowedExtensions.Contains(extension))
         {
             return FileSaveResult.Failure(
-                $"'{extension}' files are not accepted. Allowed types: "
-                + $"{string.Join(", ", ImageExtensions.Concat(DocumentExtensions))}.");
+                $"'{extension}' files are not accepted. Allowed types: {string.Join(", ", allowedExtensions)}.");
         }
 
         var maxBytes = isImage ? MaxImageBytes : MaxDocumentBytes;
@@ -103,13 +102,23 @@ public class FileService : IFileService
         var storedName = $"{Guid.NewGuid():N}{extension}";
         var physicalPath = Path.Combine(uploadsRoot, storedName);
 
-        await using (var stream = new FileStream(
-            physicalPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        var webPath = $"/{UploadsRootSegment}/{folder}/{storedName}";
+        var created = false;
+        try
         {
+            await using var stream = new FileStream(
+                physicalPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            created = true;
             await file.CopyToAsync(stream, cancellationToken);
         }
-
-        var webPath = $"/{UploadsRootSegment}/{folder}/{storedName}";
+        catch
+        {
+            if (created)
+            {
+                Delete(webPath);
+            }
+            throw;
+        }
 
         _logger.LogInformation(
             "Stored upload {WebPath} ({Bytes} bytes, original name {OriginalName}).",
@@ -156,7 +165,10 @@ public class FileService : IFileService
         // "../../appsettings.json" cannot escape.
         var uploadsRoot = Path.GetFullPath(Path.Combine(WebRootPath, UploadsRootSegment));
 
-        return candidate.StartsWith(uploadsRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+        var comparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        return candidate.StartsWith(uploadsRoot + Path.DirectorySeparatorChar, comparison)
             ? candidate
             : null;
     }
@@ -169,27 +181,43 @@ public class FileService : IFileService
     {
         await using var stream = file.OpenReadStream();
 
-        if (extension == ".svg")
-        {
-            // SVG is XML; require a plausible root element within the opening bytes.
-            var buffer = new byte[512];
-            var read = await stream.ReadAsync(buffer, cancellationToken);
-            var head = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
-
-            return head.Contains("<svg", StringComparison.OrdinalIgnoreCase)
-                || head.Contains("<?xml", StringComparison.OrdinalIgnoreCase);
-        }
-
         if (!Signatures.TryGetValue(extension, out var candidates))
         {
             return false;
         }
 
-        var longest = candidates.Max(c => c.Length);
+        var longest = extension == ".webp" ? 12 : candidates.Max(c => c.Length);
         var header = new byte[longest];
-        var bytesRead = await stream.ReadAsync(header.AsMemory(0, longest), cancellationToken);
+        var bytesRead = await stream.ReadAtLeastAsync(header, longest, false, cancellationToken);
 
-        return candidates.Any(signature =>
-            bytesRead >= signature.Length && header.Take(signature.Length).SequenceEqual(signature));
+        if (!candidates.Any(signature =>
+            bytesRead >= signature.Length && header.AsSpan(0, signature.Length).SequenceEqual(signature)))
+        {
+            return false;
+        }
+
+        if (extension == ".webp")
+        {
+            return bytesRead >= 12 && header.AsSpan(8, 4).SequenceEqual("WEBP"u8);
+        }
+
+        if (extension == ".docx")
+        {
+            // A generic ZIP must not be accepted as a Word document.
+            try
+            {
+                await using var docxStream = file.OpenReadStream();
+                using var archive = new System.IO.Compression.ZipArchive(docxStream,
+                    System.IO.Compression.ZipArchiveMode.Read);
+                return archive.GetEntry("[Content_Types].xml") is not null
+                    && archive.GetEntry("word/document.xml") is not null;
+            }
+            catch (InvalidDataException)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

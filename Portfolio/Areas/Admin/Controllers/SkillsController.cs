@@ -57,6 +57,7 @@ public class SkillsController : AdminControllerBase
         ViewData["Title"] = "Add skill";
 
         await ValidateNameAsync(model, null, cancellationToken);
+        await ValidateCategoryAsync(model, cancellationToken);
 
         if (!ModelState.IsValid)
         {
@@ -99,6 +100,7 @@ public class SkillsController : AdminControllerBase
         ViewData["Title"] = "Edit skill";
 
         await ValidateNameAsync(model, id, cancellationToken);
+        await ValidateCategoryAsync(model, cancellationToken);
 
         if (!ModelState.IsValid)
         {
@@ -140,6 +142,15 @@ public class SkillsController : AdminControllerBase
     {
         await _skillService.MoveAsync(id, up, cancellationToken);
         return RedirectToAction(nameof(Index), new { search, page });
+    }
+
+    private async Task ValidateCategoryAsync(SkillFormViewModel model, CancellationToken cancellationToken)
+    {
+        if (model.SkillCategoryId > 0
+            && await _categoryService.GetByIdAsync(model.SkillCategoryId, cancellationToken) is null)
+        {
+            ModelState.AddModelError(nameof(model.SkillCategoryId), "Please choose an existing category.");
+        }
     }
 
     private async Task PopulateCategoriesAsync(

@@ -1,5 +1,6 @@
 using Portfolio.DTOs;
 using Portfolio.Helpers;
+using Portfolio.Helpers.Validation;
 using Portfolio.Repositories;
 
 namespace Portfolio.Services;
@@ -95,7 +96,7 @@ public class PortfolioService : IPortfolioService
         CancellationToken cancellationToken = default)
     {
         var links = await _unitOfWork.SocialLinks.GetVisibleAsync(cancellationToken);
-        return links.Select(l => l.ToDto()).ToList();
+        return links.Where(l => SocialUrlAttribute.IsAllowed(l.Url)).Select(l => l.ToDto()).ToList();
     }
 
     public async Task<ResumeDto?> GetResumeDataAsync(CancellationToken cancellationToken = default)

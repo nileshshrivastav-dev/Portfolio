@@ -46,6 +46,8 @@ public interface ISkillCategoryService : IContentService<SkillCategory>
     /// this as a validation message rather than a failed delete.
     /// </summary>
     Task<bool> HasSkillsAsync(int categoryId, CancellationToken cancellationToken = default);
+
+    Task<bool> NameExistsAsync(string name, int? excludeId, CancellationToken cancellationToken = default);
 }
 
 public class SkillCategoryService : ContentServiceBase<SkillCategory>, ISkillCategoryService
@@ -64,6 +66,9 @@ public class SkillCategoryService : ContentServiceBase<SkillCategory>, ISkillCat
     public Task<IReadOnlyList<SkillCategory>> GetWithSkillsAsync(
         CancellationToken cancellationToken = default) =>
         UnitOfWork.SkillCategories.GetWithSkillsAsync(cancellationToken);
+
+    public Task<bool> NameExistsAsync(string name, int? excludeId, CancellationToken cancellationToken = default) =>
+        Repository.AnyAsync(c => c.Name == name && c.Id != excludeId, cancellationToken);
 
     public Task<bool> HasSkillsAsync(int categoryId, CancellationToken cancellationToken = default) =>
         UnitOfWork.SkillCategories.HasSkillsAsync(categoryId, cancellationToken);

@@ -7,6 +7,8 @@ namespace Portfolio.Services;
 
 public interface IProjectService : IContentService<Project>
 {
+    Task<int> CountPublishedAsync(CancellationToken cancellationToken = default);
+
     Task<Project?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default);
 
     Task<PagedResult<Project>> SearchPublishedAsync(
@@ -40,6 +42,9 @@ public class ProjectService : ContentServiceBase<Project>, IProjectService
           || p.ShortDescription.Contains(searchTerm)
           || (p.Technologies != null && p.Technologies.Contains(searchTerm));
 
+    public Task<int> CountPublishedAsync(CancellationToken cancellationToken = default) =>
+        Repository.CountAsync(p => p.IsPublished, cancellationToken);
+
     public Task<Project?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default) =>
         UnitOfWork.Projects.GetBySlugAsync(slug, cancellationToken);
 
@@ -69,7 +74,7 @@ public class ProjectService : ContentServiceBase<Project>, IProjectService
         await base.UpdateAsync(entity, cancellationToken);
     }
 
-    protected override Task OnDeletingAsync(Project entity, CancellationToken cancellationToken)
+    protected override Task OnDeletedAsync(Project entity, CancellationToken cancellationToken)
     {
         _fileService.Delete(entity.ImagePath);
         return Task.CompletedTask;

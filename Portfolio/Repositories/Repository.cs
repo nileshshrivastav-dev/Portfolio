@@ -60,6 +60,7 @@ public class Repository<T> : IRepository<T> where T : BaseEntity
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
+        pageNumber = Pagination.ClampPage(pageNumber, pageSize, totalCount);
 
         // Skip/Take needs a deterministic order; Id is the stable fallback.
         query = orderBy is not null ? orderBy(query) : query.OrderByDescending(e => e.Id);

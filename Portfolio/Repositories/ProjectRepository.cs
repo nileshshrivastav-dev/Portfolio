@@ -53,19 +53,20 @@ public class ProjectRepository : Repository<Project>, IProjectRepository
         {
             var term = searchTerm.Trim();
             query = query.Where(p =>
-                EF.Functions.Like(p.Title, $"%{term}%") ||
-                EF.Functions.Like(p.ShortDescription, $"%{term}%") ||
-                (p.Technologies != null && EF.Functions.Like(p.Technologies, $"%{term}%")));
+                p.Title.Contains(term) ||
+                p.ShortDescription.Contains(term) ||
+                (p.Technologies != null && p.Technologies.Contains(term)));
         }
 
         if (!string.IsNullOrWhiteSpace(technology))
         {
             var tech = technology.Trim();
             query = query.Where(p =>
-                p.Technologies != null && EF.Functions.Like(p.Technologies, $"%{tech}%"));
+                p.Technologies != null && p.Technologies.Contains(tech));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
+        pageNumber = Pagination.ClampPage(pageNumber, pageSize, totalCount);
 
         var items = await query
             .OrderBy(p => p.DisplayOrder)

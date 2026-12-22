@@ -48,6 +48,8 @@ public class SkillCategoriesController : AdminControllerBase
     {
         ViewData["Title"] = "Add category";
 
+        await ValidateNameAsync(model, null, cancellationToken);
+
         if (!ModelState.IsValid)
         {
             return View("Form", model);
@@ -82,6 +84,8 @@ public class SkillCategoriesController : AdminControllerBase
         }
 
         ViewData["Title"] = "Edit category";
+
+        await ValidateNameAsync(model, id, cancellationToken);
 
         if (!ModelState.IsValid)
         {
@@ -128,5 +132,15 @@ public class SkillCategoriesController : AdminControllerBase
     {
         await _categoryService.MoveAsync(id, up, cancellationToken);
         return RedirectToAction(nameof(Index), new { search, page });
+    }
+
+    private async Task ValidateNameAsync(SkillCategoryFormViewModel model, int? excludeId,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(model.Name) &&
+            await _categoryService.NameExistsAsync(model.Name.Trim(), excludeId, cancellationToken))
+        {
+            ModelState.AddModelError(nameof(model.Name), "A category with that name already exists.");
+        }
     }
 }
