@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Portfolio.Services;
+using Portfolio.Data;
 
 namespace Portfolio.Controllers;
 
@@ -8,6 +9,7 @@ namespace Portfolio.Controllers;
 /// otherwise QuestPDF renders a PDF from the live database content.
 /// </summary>
 [Route("resume")]
+[ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public class ResumeController : Controller
 {
     private readonly IResumeService _resumeService;
@@ -67,6 +69,6 @@ public class ResumeController : Controller
     private async Task<bool> IsEnabledAsync(CancellationToken cancellationToken)
     {
         var settings = await _siteSettingService.GetDtoAsync(cancellationToken);
-        return settings.EnableResumeDownload;
+        return settings.EnableResumeDownload || User.IsInRole(DbSeeder.AdminRole);
     }
 }

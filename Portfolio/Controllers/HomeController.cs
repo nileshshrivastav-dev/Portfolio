@@ -54,7 +54,7 @@ public class HomeController : Controller
             FeaturedProjects = await _portfolioService.GetFeaturedProjectsAsync(FeaturedProjectCount, cancellationToken),
             CurrentRole = (await _portfolioService.GetExperiencesAsync(cancellationToken))
                           .FirstOrDefault(e => e.IsCurrent),
-            TotalProjects = await _projectService.CountAsync(cancellationToken),
+            TotalProjects = await _projectService.CountPublishedAsync(cancellationToken),
             TotalSkills = await _skillService.CountAsync(cancellationToken),
             ResumeDownloadEnabled = settings.EnableResumeDownload
         };
