@@ -10,8 +10,8 @@ public class PagedResult<T>
     {
         Items = items;
         TotalCount = totalCount;
-        PageNumber = pageNumber;
-        PageSize = pageSize < 1 ? 1 : pageSize;
+        PageSize = Math.Max(1, pageSize);
+        PageNumber = Pagination.ClampPage(pageNumber, PageSize, totalCount);
     }
 
     public IReadOnlyList<T> Items { get; }
@@ -31,7 +31,7 @@ public class PagedResult<T>
     /// <summary>1-based index of the first item on this page, or 0 when empty.</summary>
     public int FirstItemOnPage => TotalCount == 0 ? 0 : ((PageNumber - 1) * PageSize) + 1;
 
-    public int LastItemOnPage => Math.Min(PageNumber * PageSize, TotalCount);
+    public int LastItemOnPage => (int)Math.Min((long)PageNumber * PageSize, TotalCount);
 
     public static PagedResult<T> Empty(int pageSize = 10) =>
         new(Array.Empty<T>(), 0, 1, pageSize);

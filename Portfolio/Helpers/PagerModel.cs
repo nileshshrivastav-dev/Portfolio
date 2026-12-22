@@ -62,11 +62,15 @@ public class PagerModel
     public IEnumerable<int> VisiblePages(int window = 2)
     {
         var start = Math.Max(1, PageNumber - window);
-        var end = Math.Min(TotalPages, PageNumber + window);
+        var end = (int)Math.Min(TotalPages, (long)PageNumber + window);
 
         for (var i = start; i <= end; i++)
         {
             yield return i;
+            if (i == end)
+            {
+                yield break;
+            }
         }
     }
 }
