@@ -784,7 +784,6 @@ jobs:
       run: |-
         git config user.name 'github-actions[bot]'
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-        git rm .github/workflows/apply-reviewed-fixes.yml
         git diff --cached --check
         git commit -m 'Apply reviewed portfolio fixes and regression tests'
         git push origin HEAD:refs/heads/fix/portfolio-bug-review
