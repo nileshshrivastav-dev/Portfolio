@@ -72,7 +72,21 @@ try
             "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
     });
 
-    app.UseStaticFiles();
+    // Uploaded resumes are only served through the controller, which checks the
+    // visibility setting. Older uploaded SVGs remain displayable as images but
+    // are sandboxed if opened as a document.
+    app.UseWhen(context => !UploadPathHelper.IsPrivateDocument(context.Request.Path.Value), branch =>
+        branch.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = context =>
+            {
+                context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                if (context.File.Name.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Context.Response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+                }
+            }
+        }));
     app.UseRouting();
 
     app.UseAuthentication();
