@@ -1,4 +1,5 @@
-using System.ComponentModel.DataAnnotations;
+using System.Net;
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,23 +8,77 @@ using Portfolio.Helpers;
 namespace Portfolio;
 
 public sealed record VisitDetails(Guid Id, DateTimeOffset At, string Ip, string Device,
-    string? Model, string? Name, string? City, decimal? Latitude, decimal? Longitude);
+    string? Model, string? Page = null);
 
-public sealed class VisitInput
+public static class CountryIndex
 {
-    public bool Consent { get; set; }
-    [MaxLength(60)] public string? Name { get; set; }
-    [MaxLength(80)] public string? City { get; set; }
-    [MaxLength(64)] public string? Model { get; set; }
-    [Range(-90, 90)] public decimal? Latitude { get; set; }
-    [Range(-180, 180)] public decimal? Longitude { get; set; }
+    // Sorted records: one family byte, two 16-byte network-order bounds, two ASCII letters.
+    public static string? Lookup(Stream index, IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        var bytes = ip.GetAddressBytes();
+        Span<byte> key = stackalloc byte[16];
+        key.Clear();
+        bytes.AsSpan().CopyTo(key[(16 - bytes.Length)..]);
+        Span<byte> row = stackalloc byte[35];
+        long low = 0, high = index.Length / row.Length - 1;
+        while (low <= high)
+        {
+            long mid = low + (high - low) / 2;
+            index.Position = mid * row.Length;
+            index.ReadExactly(row);
+            int family = bytes.Length == 4 ? 4 : 6;
+            if (family < row[0] || (family == row[0] && key.SequenceCompareTo(row[1..17]) < 0))
+                high = mid - 1;
+            else if (family > row[0] || key.SequenceCompareTo(row[17..33]) > 0)
+                low = mid + 1;
+            else return System.Text.Encoding.ASCII.GetString(row[33..]);
+        }
+        return null;
+    }
 }
 
 // Store separately from the anonymous counters. Single IIS instance, outside wwwroot.
-public sealed class VisitStore(IWebHostEnvironment host)
+public sealed class VisitStore(IWebHostEnvironment host, ILogger<VisitStore> logger)
 {
     private readonly string _file = Path.Combine(host.ContentRootPath, "App_Data", "shared-visits.json");
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public string NetworkCountry(string address)
+    {
+        try
+        {
+            var path = Path.Combine(host.ContentRootPath, "App_Data", "country.bin");
+            if (!IPAddress.TryParse(address, out var ip) || !File.Exists(path)) return "Unknown";
+            using var file = File.OpenRead(path);
+            var code = CountryIndex.Lookup(file, ip);
+            return code == null || code == "ZZ" ? "Unknown" : new RegionInfo(code).EnglishName;
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            return "Unknown";
+        }
+    }
+
+    public async Task RecordAsync(HttpContext context, string page)
+    {
+        var request = context.Request;
+        var address = context.Connection.RemoteIpAddress;
+        if (address == null || request.Headers["DNT"] == "1" || request.Headers["Sec-GPC"] == "1") return;
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        var agent = request.Headers.UserAgent.ToString();
+        var model = request.Headers["Sec-CH-UA-Model"].ToString().Trim(' ', '"');
+        if (model.Length == 0 && agent.Contains("Android") && agent.Contains(" Build/"))
+        {
+            var prefix = agent.Split(" Build/", 2)[0];
+            var start = prefix.LastIndexOf(';');
+            if (start >= 0) model = prefix[(start + 1)..].Trim();
+        }
+        var row = new VisitDetails(Guid.NewGuid(), DateTimeOffset.UtcNow, address.ToString(),
+            VisitorController.Device(agent), model.Length is > 0 and <= 64 && model != "K" ? model : null, page);
+        try { await AccessAsync(add: row); }
+        catch (Exception ex) { logger.LogWarning(ex, "Unable to record visit details"); }
+    }
 
     public static List<VisitDetails> Retained(IEnumerable<VisitDetails> rows, DateTimeOffset now) =>
         rows.Where(r => r.At > now.AddDays(-7)).OrderByDescending(r => r.At).Take(200).ToList();
@@ -42,7 +97,7 @@ public sealed class VisitStore(IWebHostEnvironment host)
             if (remove.HasValue) rows.RemoveAll(r => r.Id == remove.Value);
             if (add != null)
             {
-                if (rows.Any(r => r.Ip == add.Ip && r.At > now.AddMinutes(-1)))
+                if (rows.Any(r => r.Ip == add.Ip && r.Device == add.Device && r.Page == add.Page && r.At > now.AddMinutes(-1)))
                     return (rows, true);
                 rows.Insert(0, add);
                 if (rows.Count > 200) rows.RemoveAt(200);
@@ -61,34 +116,8 @@ public sealed class VisitStore(IWebHostEnvironment host)
 
 [Route("visit-details")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class VisitorController(VisitStore store, ILogger<VisitorController> logger) : Controller
+public sealed class VisitorController(VisitStore store) : Controller
 {
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(8192)]
-    public async Task<IActionResult> Share([FromForm] VisitInput input)
-    {
-        if (!input.Consent || !ModelState.IsValid || input.Latitude.HasValue != input.Longitude.HasValue)
-            return BadRequest();
-        if (User.Identity?.IsAuthenticated == true) return Forbid();
-        var address = HttpContext.Connection.RemoteIpAddress;
-        if (address == null) return StatusCode(503);
-        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
-        var row = new VisitDetails(Guid.NewGuid(), DateTimeOffset.UtcNow, address.ToString(),
-            Device(Request.Headers.UserAgent.ToString()), input.Model?.Trim(), input.Name?.Trim(),
-            input.City?.Trim(), Round(input.Latitude), Round(input.Longitude));
-        try
-        {
-            var result = await store.AccessAsync(add: row);
-            return result.Limited ? StatusCode(429) : NoContent();
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Visit storage unavailable");
-            return StatusCode(503);
-        }
-    }
-
     [HttpPost("remove/{id:guid}")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ValidateAntiForgeryToken]
@@ -97,9 +126,6 @@ public sealed class VisitorController(VisitStore store, ILogger<VisitorControlle
         await store.AccessAsync(remove: id);
         return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
     }
-
-    [NonAction]
-    public static decimal? Round(decimal? value) => value.HasValue ? Math.Round(value.Value, 1) : null;
 
     [NonAction]
     public static string Device(string agent)
