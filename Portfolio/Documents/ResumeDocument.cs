@@ -12,21 +12,15 @@ namespace Portfolio.Documents;
 /// </summary>
 public class ResumeDocument : IDocument
 {
-    private const string AccentColor = "#0d6efd";
-    private const string HeadingColor = "#1a1a1a";
-    private const string MutedColor = "#5a5a5a";
+    private const string AccentColor = "#006B66";
+    private const string HeadingColor = "#102B46";
+    private const string MutedColor = "#30455A";
 
     private readonly ResumeDto _model;
-    private readonly byte[]? _photo;
-
-    /// <param name="photo">
-    /// Optional profile photo bytes. Read by the caller so this class stays free of
-    /// file-system access.
-    /// </param>
+    // Keep the existing constructor for callers. The ATS layout is text only.
     public ResumeDocument(ResumeDto model, byte[]? photo = null)
     {
         _model = model;
-        _photo = photo;
     }
 
     public DocumentMetadata GetMetadata() => new()
@@ -43,8 +37,8 @@ public class ResumeDocument : IDocument
         container.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.Margin(36);
-            page.DefaultTextStyle(text => text.FontSize(10f).FontColor(HeadingColor).LineHeight(1.3f));
+            page.Margin(40);
+            page.DefaultTextStyle(text => text.FontSize(10.5f).FontColor(HeadingColor).LineHeight(1.25f));
 
             page.Content().Element(ComposeContent);
             page.Footer().Element(ComposeFooter);
@@ -53,89 +47,43 @@ public class ResumeDocument : IDocument
 
     private void ComposeHeader(IContainer container)
     {
+        var profile = _model.Profile;
         container.Column(column =>
         {
-            column.Item().Row(row =>
+            column.Item().Text(profile.FullName).FontSize(26).Bold();
+            column.Item().Text(profile.Title).FontSize(13).SemiBold().FontColor(AccentColor);
+            var contacts = new[] { profile.Email, profile.Phone, profile.Location };
+            column.Item().PaddingTop(5).Text(string.Join("   |   ", contacts.Where(c => !string.IsNullOrWhiteSpace(c))))
+                .FontSize(10).FontColor(MutedColor);
+
+            var links = _model.SocialLinks.Select(l => l.Url)
+                .Where(IsWebLink).Distinct().ToList();
+            if (links.Count > 0)
             {
-                if (_photo is not null)
+                column.Item().PaddingTop(2).Text(text =>
                 {
-                    row.ConstantItem(64)
-                       .Height(64)
-                       .Image(_photo)
-                       .FitArea();
-
-                    row.ConstantItem(14);
-                }
-
-                row.RelativeItem().Column(details =>
-                {
-                    details.Item()
-                           .Text(_model.Profile.FullName)
-                           .FontSize(22).SemiBold().FontColor(HeadingColor);
-
-                    details.Item()
-                           .PaddingTop(1)
-                           .Text(_model.Profile.Title)
-                           .FontSize(11).FontColor(AccentColor);
-
-                    details.Item().PaddingTop(5).Text(text =>
+                    text.DefaultTextStyle(style => style.FontSize(10).FontColor(AccentColor));
+                    for (var i = 0; i < links.Count; i++)
                     {
-                        text.DefaultTextStyle(style => style.FontSize(8.5f).FontColor(MutedColor));
-
-                        var contactParts = new List<string>();
-
-                        if (!string.IsNullOrWhiteSpace(_model.Profile.Email))
-                        {
-                            contactParts.Add(_model.Profile.Email);
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(_model.Profile.Phone))
-                        {
-                            contactParts.Add(_model.Profile.Phone!);
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(_model.Profile.Location))
-                        {
-                            contactParts.Add(_model.Profile.Location!);
-                        }
-
-                        text.Span(string.Join("  •  ", contactParts));
-                    });
-
-                    // Only web links belong here — a mailto: duplicates the email above.
-                    var webLinks = _model.SocialLinks
-                        .Where(l => l.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-
-                    if (webLinks.Count > 0)
-                    {
-                        details.Item().PaddingTop(2).Text(text =>
-                        {
-                            text.DefaultTextStyle(style => style.FontSize(8.5f).FontColor(AccentColor));
-
-                            for (var i = 0; i < webLinks.Count; i++)
-                            {
-                                if (i > 0)
-                                {
-                                    text.Span("  •  ").FontColor(MutedColor);
-                                }
-
-                                text.Hyperlink(webLinks[i].Platform, webLinks[i].Url);
-                            }
-                        });
+                        if (i > 0) text.Span("   |   ");
+                        text.Hyperlink(links[i].Split("://").Last(), links[i]);
                     }
                 });
-            });
-
-            column.Item().PaddingTop(10).LineHorizontal(1.5f).LineColor(AccentColor);
+            }
+            column.Item().PaddingTop(10).LineHorizontal(2).LineColor(AccentColor);
         });
     }
+
+    private static bool IsWebLink(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme is "http" or "https"
+        && !(uri.Host is "github.com" or "www.github.com" && uri.AbsolutePath == "/");
 
     private void ComposeContent(IContainer container)
     {
         container.Column(column =>
         {
-            column.Spacing(16);
+            column.Spacing(14);
             column.Item().Element(ComposeHeader);
 
             var summary = string.IsNullOrWhiteSpace(_model.Profile.About)
@@ -144,7 +92,7 @@ public class ResumeDocument : IDocument
 
             if (!string.IsNullOrWhiteSpace(summary))
             {
-                column.Item().Element(c => Section(c, "Summary", inner =>
+                column.Item().Element(c => Section(c, "Professional Summary", inner =>
                 {
                     // Only the opening paragraph — the resume is a one-to-two page document.
                     var firstParagraph = summary!
@@ -157,35 +105,31 @@ public class ResumeDocument : IDocument
 
             if (_model.Experiences.Count > 0)
             {
-                column.Item().Element(c => Section(c, "Experience", inner =>
-                {
-                    inner.Spacing(13);
-
-                    foreach (var experience in _model.Experiences)
-                    {
-                        inner.Item().Element(e => ComposeExperience(e, experience));
-                    }
-                }));
-            }
-
-            if (_model.Projects.Count > 0)
-            {
-                column.Item().EnsureSpace(220).Element(c => Section(c, "Selected Projects", inner =>
+                column.Item().Element(c => Section(c, "Professional Experience", inner =>
                 {
                     inner.Spacing(14);
 
-                    foreach (var project in _model.Projects)
+                    foreach (var experience in _model.Experiences)
                     {
-                        inner.Item().PreventPageBreak().Element(e => ComposeProject(e, project));
+                        inner.Item().PreventPageBreak().Element(e => ComposeExperience(e, experience));
                     }
                 }));
             }
+
+            if (_model.SkillCategories.Count + _model.Projects.Count + _model.Educations.Count
+                + _model.Certifications.Count == 0)
+                return;
+
+            if (_model.Experiences.Count > 0)
+                column.Item().PageBreak();
+
+            column.Item().Text("Technical Qualifications").FontSize(19).Bold();
 
             if (_model.SkillCategories.Count > 0)
             {
                 column.Item().Element(c => Section(c, "Technical Skills", inner =>
                 {
-                    inner.Spacing(6);
+                    inner.Spacing(8);
 
                     foreach (var category in _model.SkillCategories)
                     {
@@ -199,6 +143,19 @@ public class ResumeDocument : IDocument
                 }));
             }
 
+            if (_model.Projects.Count > 0)
+            {
+                column.Item().Element(c => Section(c, "Selected Projects", inner =>
+                {
+                    inner.Spacing(14);
+
+                    foreach (var project in _model.Projects)
+                    {
+                        inner.Item().PreventPageBreak().Element(e => ComposeProject(e, project));
+                    }
+                }));
+            }
+
             if (_model.Educations.Count > 0)
             {
                 column.Item().Element(c => Section(c, "Education", inner =>
@@ -207,7 +164,7 @@ public class ResumeDocument : IDocument
 
                     foreach (var education in _model.Educations)
                     {
-                        inner.Item().Element(e => ComposeEducation(e, education));
+                        inner.Item().PreventPageBreak().Element(e => ComposeEducation(e, education));
                     }
                 }));
             }
@@ -216,7 +173,7 @@ public class ResumeDocument : IDocument
             {
                 column.Item().Element(c => Section(c, "Certifications", inner =>
                 {
-                    inner.Spacing(6);
+                    inner.Spacing(8);
 
                     foreach (var certification in _model.Certifications)
                     {
@@ -225,7 +182,7 @@ public class ResumeDocument : IDocument
                             text.Span(certification.Name).SemiBold();
                             text.Span($" — {certification.IssuingOrganization}").FontColor(MutedColor);
                             text.Span($"  ({certification.IssueDate:MMM yyyy})")
-                                .FontSize(8.5f).FontColor(MutedColor);
+                                .FontSize(9.5f).FontColor(MutedColor);
                         });
                     }
                 }));
@@ -240,10 +197,10 @@ public class ResumeDocument : IDocument
         {
             column.Item()
                   .Text(title.ToUpperInvariant())
-                  .FontSize(10).SemiBold().LetterSpacing(0.08f).FontColor(AccentColor);
+                  .FontSize(title == "Professional Experience" ? 15 : 11).Bold().FontColor(AccentColor);
 
             column.Item().PaddingTop(2).PaddingBottom(6)
-                  .LineHorizontal(0.6f).LineColor("#d8d8d8");
+                  .LineHorizontal(0.6f).LineColor("#A8C7C8");
 
             column.Item().Column(body);
         });
@@ -253,23 +210,13 @@ public class ResumeDocument : IDocument
     {
         container.Column(column =>
         {
-            column.Item().Row(row =>
+            column.Item().Text(text =>
             {
-                row.RelativeItem().Text(text =>
-                {
-                    text.Span(experience.JobTitle).FontSize(10.5f).SemiBold();
-                    text.Span($"  ·  {experience.CompanyName}").FontSize(10.5f).FontColor(AccentColor);
-                });
-
-                row.ConstantItem(130).AlignRight().Text(experience.DateRange)
-                   .FontSize(8.5f).FontColor(MutedColor);
+                text.Span(experience.JobTitle).FontSize(12).Bold();
+                text.Span($"  |  {experience.CompanyName}").FontSize(11).SemiBold().FontColor(AccentColor);
             });
-
-            if (!string.IsNullOrWhiteSpace(experience.Location))
-            {
-                column.Item().Text($"{experience.Location}  ·  {experience.Duration}")
-                      .FontSize(8.5f).FontColor(MutedColor);
-            }
+            column.Item().Text(string.Join("  |  ", new[] { experience.DateRange, experience.Location }
+                .Where(value => !string.IsNullOrWhiteSpace(value)))).FontSize(9.5f).FontColor(MutedColor);
 
             if (experience.Highlights.Count > 0)
             {
@@ -279,11 +226,7 @@ public class ResumeDocument : IDocument
 
                     foreach (var highlight in experience.Highlights)
                     {
-                        bullets.Item().Row(row =>
-                        {
-                            row.ConstantItem(10).Text("•").FontColor(AccentColor);
-                            row.RelativeItem().Text(highlight).FontColor(MutedColor);
-                        });
+                        bullets.Item().Text($"•  {highlight}").FontColor(MutedColor);
                     }
                 });
             }
@@ -292,9 +235,9 @@ public class ResumeDocument : IDocument
             {
                 column.Item().PaddingTop(3).Text(text =>
                 {
-                    text.Span("Tech:  ").FontSize(8.5f).SemiBold();
+                    text.Span("Technologies:  ").FontSize(9.5f).SemiBold();
                     text.Span(string.Join(", ", experience.Technologies))
-                        .FontSize(8.5f).FontColor(MutedColor);
+                        .FontSize(9.5f).FontColor(MutedColor);
                 });
             }
         });
@@ -306,29 +249,31 @@ public class ResumeDocument : IDocument
         {
             column.Item().Text(text =>
             {
-                text.Span(project.Title).FontSize(10).SemiBold();
+                text.Span(project.Title).FontSize(12).Bold();
 
-                if (!string.IsNullOrWhiteSpace(project.GitHubUrl))
+                if (IsWebLink(project.GitHubUrl))
                 {
                     text.Span("  ");
-                    text.Hyperlink("[source]", project.GitHubUrl!)
-                        .FontSize(8).FontColor(AccentColor);
+                    text.Hyperlink("Source code", project.GitHubUrl!)
+                        .FontSize(9).FontColor(AccentColor);
                 }
 
-                if (!string.IsNullOrWhiteSpace(project.LiveDemoUrl))
+                if (IsWebLink(project.LiveDemoUrl))
                 {
                     text.Span("  ");
-                    text.Hyperlink("[live]", project.LiveDemoUrl!)
-                        .FontSize(8).FontColor(AccentColor);
+                    text.Hyperlink("Live demo", project.LiveDemoUrl!)
+                        .FontSize(9).FontColor(AccentColor);
                 }
             });
 
-            column.Item().PaddingTop(3).Text(project.ShortDescription).FontColor(MutedColor);
+            var overview = project.DescriptionParagraphs.FirstOrDefault();
+            column.Item().PaddingTop(4).Text(overview is { Length: <= 340 } ? overview : project.ShortDescription)
+                .FontColor(MutedColor);
 
             if (project.Technologies.Count > 0)
             {
-                column.Item().PaddingTop(3).Text(string.Join(" · ", project.Technologies))
-                      .FontSize(8.5f).FontColor(AccentColor);
+                column.Item().PaddingTop(3).Text(string.Join(", ", project.Technologies))
+                      .FontSize(9.5f).FontColor(AccentColor);
             }
         });
     }
@@ -337,22 +282,9 @@ public class ResumeDocument : IDocument
     {
         container.Column(column =>
         {
-            column.Item().Row(row =>
-            {
-                row.RelativeItem().Text(text =>
-                {
-                    text.Span(education.Degree).FontSize(10).SemiBold();
-
-                    if (!string.IsNullOrWhiteSpace(education.FieldOfStudy))
-                    {
-                        text.Span($", {education.FieldOfStudy}").FontSize(10);
-                    }
-                });
-
-                row.ConstantItem(130).AlignRight().Text(education.DateRange)
-                   .FontSize(8.5f).FontColor(MutedColor);
-            });
-
+            column.Item().Text(string.Join(", ", new[] { education.Degree, education.FieldOfStudy }
+                .Where(value => !string.IsNullOrWhiteSpace(value)))).FontSize(12).Bold();
+            column.Item().Text(education.DateRange).FontSize(10).FontColor(MutedColor);
             column.Item().Text(text =>
             {
                 text.Span(education.Institution).FontColor(AccentColor);
@@ -365,22 +297,16 @@ public class ResumeDocument : IDocument
         });
     }
 
-    private void ComposeFooter(IContainer container)
+    private static void ComposeFooter(IContainer container)
     {
-        container.PaddingTop(10).Row(row =>
-        {
-            row.RelativeItem()
-               .Text($"Generated {_model.GeneratedAtUtc:d MMM yyyy}")
-               .FontSize(8).FontColor(MutedColor);
-
-            row.RelativeItem().AlignRight().Text(text =>
+        container.PaddingTop(10).BorderTop(0.6f).BorderColor("#A8C7C8").PaddingTop(5)
+            .AlignRight().Text(text =>
             {
-                text.DefaultTextStyle(style => style.FontSize(8).FontColor(MutedColor));
+                text.DefaultTextStyle(style => style.FontSize(9).FontColor(MutedColor));
                 text.Span("Page ");
                 text.CurrentPageNumber();
                 text.Span(" of ");
                 text.TotalPages();
             });
-        });
     }
 }
