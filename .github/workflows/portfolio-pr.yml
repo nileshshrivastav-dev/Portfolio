@@ -18,11 +18,31 @@ jobs:
           dotnet-version: '9.x'
       - name: Build and run regression tests
         run: dotnet test Portfolio.Tests/Portfolio.Tests.csproj --configuration Release
+      - name: Build local DB-IP country lookup (CC BY 4.0)
+        run: |
+          mkdir -p "$RUNNER_TEMP/publish/App_Data"
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts --silent @ip-location-db/dbip-country > country-package.txt
+          tar -xzf "$(tail -1 country-package.txt)" package/dbip-country-ipv4.csv package/dbip-country-ipv6.csv
+          python3 - <<'PY'
+          import csv, ipaddress, re
+          with open('publish/App_Data/country.bin', 'wb') as out:
+              for version in (4, 6):
+                  last = -1
+                  with open(f'package/dbip-country-ipv{version}.csv') as data:
+                      for start, end, cc in csv.reader(data):
+                          lo, hi = ipaddress.ip_address(start), ipaddress.ip_address(end)
+                          assert lo.version == hi.version == version and last < int(lo) <= int(hi)
+                          assert re.fullmatch('[A-Z]{2}', cc)
+                          out.write(bytes([version]) + lo.packed.rjust(16,b'\0') + hi.packed.rjust(16,b'\0') + cc.encode('ascii'))
+                          last = int(hi)
+                  assert last > 0
+          PY
       - name: Package IIS application update
         run: |
           dotnet publish Portfolio/Portfolio.csproj -c Release -r win-x64 --self-contained false -o "$RUNNER_TEMP/publish"
           cd "$RUNNER_TEMP/publish"
-          zip "$GITHUB_WORKSPACE/portfolio-update.zip" Portfolio.dll Portfolio.pdb wwwroot/js/site.js
+          zip "$GITHUB_WORKSPACE/portfolio-update.zip" Portfolio.dll Portfolio.pdb wwwroot/js/site.js App_Data/country.bin
       - uses: actions/upload-artifact@v4
         with:
           name: portfolio-update
