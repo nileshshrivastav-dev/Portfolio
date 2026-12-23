@@ -1,164 +1,135 @@
 @model HomeViewModel
 @{
-    ViewData["Title"] = null;
-    var resume = Model.Resume;
-    var profile = resume.Profile;
-    var summary = string.IsNullOrWhiteSpace(profile.About) ? profile.ShortIntro : profile.About;
+    ViewData["Title"] = null; // The hero carries the name; the layout falls back to the site title.
 }
 
-@section Styles {
-    <style>
-        .pf-hero.cv { background: var(--pf-surface); padding-block: clamp(2rem, 5vw, 4rem); }
-        .cv-grid {
-            max-width: 1160px;
-            display: grid;
-            grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
-            gap: clamp(2rem, 5vw, 4.5rem);
-            overflow-wrap: anywhere;
-            line-height: 1.55;
-        }
-        .cv h1 { font-size: clamp(1.85rem, 2.8vw, 2.2rem); letter-spacing: -.04em; margin-bottom: .25rem; }
-        .cv h2 {
-            display: flex;
-            align-items: baseline;
-            gap: .65rem;
-            font-size: clamp(1.2rem, 2.1vw, 1.5rem);
-            font-weight: 750;
-            letter-spacing: -.025em;
-            border-bottom: 2px solid currentColor;
-            padding-bottom: .4rem;
-            margin-bottom: 1.15rem;
-        }
-        .cv h2 i { font-size: .9em; }
-        .cv h3 { font-size: 1.08rem; font-weight: 700; margin-bottom: .2rem; line-height: 1.35; }
-        .cv section + section, .cv header + section { margin-top: 2rem; }
-        .cv article + article { margin-top: 1.35rem; }
-        .cv address { display: grid; gap: .5rem; margin-block: 1.2rem; font-size: .95rem; }
-        .cv address i { display: inline-block; width: 1.6rem; }
-        .cv address a, .cv h3 a { color: inherit; text-decoration: none; }
-        .cv address a:hover, .cv h3 a:hover { text-decoration: underline; text-underline-offset: .2em; }
-        .cv ul { padding-left: 1.2rem; margin: .45rem 0 0; }
-        .cv li + li { margin-top: .2rem; }
-        .cv .cv-meta { color: var(--bs-secondary-color); font-size: .93rem; }
-        .cv p { margin-bottom: 0; }
-        .cv .cv-summary { white-space: pre-line; }
-        @@media (max-width: 850px) {
-            .cv-grid { grid-template-columns: minmax(0, 1fr); max-width: 680px; padding-inline: 1.25rem; }
-        }
-    </style>
-}
+<section class="pf-hero">
+    <div class="container">
+        <div class="row align-items-center gy-5">
+            <div class="col-lg-7">
+                @if (Model.Profile.AvailableForHire)
+                {
+                    <span class="pf-availability mb-3">
+                        <span class="pf-availability-dot"></span> Available for new opportunities
+                    </span>
+                }
 
-<div class="pf-hero cv">
-    <div class="container cv-grid">
-        <div>
-            <header>
-                <h1 class="pf-hero-name">@profile.FullName</h1>
-                <p class="fs-5">@profile.Title</p>
-                <address class="pf-social">
-                    @if (!string.IsNullOrWhiteSpace(profile.Email))
-                    {
-                        <a href="mailto:@profile.Email"><i class="bi bi-envelope-fill"></i>@profile.Email</a>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(profile.Phone))
-                    {
-                        <a href="tel:@profile.Phone"><i class="bi bi-telephone-fill"></i>@profile.Phone</a>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(profile.Location))
-                    {
-                        <span><i class="bi bi-geo-alt-fill"></i>@profile.Location</span>
-                    }
-                    @foreach (var link in resume.SocialLinks.Where(l => l.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || l.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        <a href="@link.Url" target="_blank" rel="noopener noreferrer"><i class="bi @link.IconClass"></i>@link.Platform <i class="bi bi-arrow-up-right small"></i></a>
-                    }
-                </address>
-                <div class="d-flex flex-wrap gap-2">
+                <h1 class="pf-hero-name">@Model.Profile.FullName</h1>
+                <p class="pf-hero-title">@Model.Profile.Title</p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Profile.ShortIntro))
+                {
+                    <p class="pf-hero-intro">@Model.Profile.ShortIntro</p>
+                }
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
                     @if (Model.ResumeDownloadEnabled)
                     {
-                        <a class="btn btn-dark" asp-controller="Resume" asp-action="Download">
-                            <i class="bi bi-download me-2"></i>Download Resume
+                        <a class="btn btn-accent px-4" asp-controller="Resume" asp-action="Download">
+                            <i class="bi bi-file-earmark-arrow-down me-2"></i>Download Resume
                         </a>
                     }
-                    <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Contact">Contact Me</a>
+                    <a class="btn btn-outline-accent px-4" asp-controller="Home" asp-action="Contact">
+                        <i class="bi bi-envelope me-2"></i>Contact Me
+                    </a>
+                    <a class="btn btn-link text-decoration-none px-2"
+                       asp-controller="Projects" asp-action="Index">
+                        View projects <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
                 </div>
-                @if (profile.AvailableForHire)
-                {
-                    <small class="d-block mt-3"><span class="pf-availability-dot d-inline-block me-2"></span>Available for new opportunities</small>
-                }
-            </header>
-            @if (!string.IsNullOrWhiteSpace(summary))
-            {
-                <section>
-                    <h2><i class="bi bi-person-vcard-fill"></i>Summary</h2>
-                    <p class="cv-summary">@summary</p>
-                </section>
-            }
-            @if (resume.Educations.Count > 0)
-            {
-                <section>
-                    <h2><i class="bi bi-mortarboard-fill"></i>Education</h2>
-                    @foreach (var school in resume.Educations)
-                    {
-                        <article>
-                            <h3>@string.Join(", ", new[] { school.Degree, school.FieldOfStudy }.Where(v => !string.IsNullOrWhiteSpace(v)))</h3>
-                            <p>@school.Institution</p>
-                            <p class="cv-meta">@school.DateRange</p>
-                        </article>
-                    }
-                </section>
-            }
-            @if (resume.SkillCategories.Count > 0)
-            {
-                <section>
-                    <h2><i class="bi bi-code-slash"></i>Skills</h2>
-                    @foreach (var category in resume.SkillCategories)
-                    {
-                        <article>
-                            <h3>@category.Name</h3>
-                            <p>@string.Join("  |  ", category.Skills.Select(s => s.Name))</p>
-                        </article>
-                    }
-                </section>
-            }
+
+                <div class="mt-4">
+                    <partial name="_SocialLinks" model="Model.SocialLinks" />
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="pf-hero-portrait">
+                    <img src="@Model.Profile.ImageOrPlaceholder"
+                         alt="@Model.Profile.FullName" class="img-fluid" />
+                </div>
+            </div>
         </div>
-        <div>
-            @if (resume.Experiences.Count > 0)
-            {
-                <section>
-                    <h2><i class="bi bi-briefcase-fill"></i>Professional Experience</h2>
-                    @foreach (var job in resume.Experiences)
-                    {
-                        <article>
-                            <h3>@job.JobTitle</h3>
-                            <p>@job.CompanyName</p>
-                            <p class="cv-meta">@string.Join(" · ", new[] { job.DateRange, job.Location }.Where(v => !string.IsNullOrWhiteSpace(v)))</p>
-                            @if (job.Highlights.Count > 0)
-                            {
-                                <ul>
-                                    @foreach (var highlight in job.Highlights)
-                                    {
-                                        <li>@highlight</li>
-                                    }
-                                </ul>
-                            }
-                        </article>
-                    }
-                </section>
-            }
-            <section>
-                <h2><i class="bi bi-folder-fill"></i>Projects</h2>
-                @foreach (var project in resume.Projects)
-                {
-                    <article>
-                        <h3><a asp-controller="Projects" asp-action="Details" asp-route-slug="@project.Slug">@project.Title <i class="bi bi-arrow-up-right small"></i></a></h3>
-                        <p>@project.ShortDescription</p>
-                    </article>
-                }
-                <a class="d-inline-block mt-3 link-body-emphasis" asp-controller="Projects" asp-action="Index">View all projects <i class="bi bi-arrow-right"></i></a>
-            </section>
+
+        <div class="row g-3 pf-stats mt-5">
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@Model.Profile.YearsOfExperience@(Model.Profile.YearsOfExperience > 0 ? "+" : "")</div>
+                    <div class="pf-stat-label">Years of experience</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@Model.TotalProjects</div>
+                    <div class="pf-stat-label">Projects built</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@Model.TotalSkills</div>
+                    <div class="pf-stat-label">Technologies</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="pf-stat">
+                    <div class="pf-stat-value">@(Model.CurrentRole is null ? "—" : "Now")</div>
+                    <div class="pf-stat-label">@(Model.CurrentRole?.CompanyName ?? "Open to work")</div>
+                </div>
+            </div>
         </div>
     </div>
-</div>
+</section>
+
+@if (Model.FeaturedSkills.Count > 0)
+{
+    <section class="pf-section pf-section-muted">
+        <div class="container">
+            <div class="text-center mb-4">
+                <h2 class="pf-section-title">What I work with</h2>
+                <p class="text-secondary">The tools I reach for most often.</p>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                @foreach (var skill in Model.FeaturedSkills)
+                {
+                    <span class="pf-skill-pill"><i class="bi bi-check2 me-1"></i>@skill.Name</span>
+                }
+            </div>
+
+            <div class="text-center mt-4">
+                <a class="btn btn-sm btn-outline-accent" asp-controller="Home" asp-action="Skills">
+                    See all skills
+                </a>
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.FeaturedProjects.Count > 0)
+{
+    <section class="pf-section">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+                <div>
+                    <h2 class="pf-section-title mb-1">Featured work</h2>
+                    <p class="text-secondary mb-0">A few things I have built recently.</p>
+                </div>
+                <a class="btn btn-sm btn-outline-accent" asp-controller="Projects" asp-action="Index">
+                    All projects <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            <div class="row g-4">
+                @foreach (var project in Model.FeaturedProjects)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <partial name="_ProjectCard" model="project" />
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
 
 <section class="pf-section pf-cta">
     <div class="container text-center">
