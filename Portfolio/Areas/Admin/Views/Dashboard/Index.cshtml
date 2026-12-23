@@ -85,6 +85,59 @@
     </div>
 </section>
 
+@inject Portfolio.VisitStore Visits
+@{
+    List<Portfolio.VisitDetails>? shared = null;
+    try { shared = (await Visits.AccessAsync()).Rows; }
+    catch (Exception) { /* Keep the rest of the dashboard available on storage failures. */ }
+}
+<section class="card border-0 shadow-sm mb-4" aria-label="Shared visit details">
+    <div class="card-body p-4">
+        <h2 class="h5">Shared visit details</h2>
+        <p class="small text-secondary">Last 7 days · IST · Up to 200 voluntary submissions. Names and device labels are unverified. IPs may represent a proxy or shared network.</p>
+        @if (shared == null)
+        {
+            <p>Visitor details are temporarily unavailable.</p>
+        }
+        else if (shared.Count == 0)
+        {
+            <p class="mb-0">No visitors have shared details in the last seven days.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table small align-middle">
+                    <thead><tr><th>Shared at</th><th>Name</th><th>Location</th><th>Device</th><th>IP address</th><th>Action</th></tr></thead>
+                    <tbody>
+                    @foreach (var visit in shared)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@visit.At.ToOffset(TimeSpan.FromMinutes(330)).ToString("dd MMM HH:mm")</td>
+                            <td class="text-break">@(visit.Name ?? "Anonymous")</td>
+                            <td class="text-break">
+                                @(visit.City ?? (visit.Latitude == null ? "Not shared" : "Approximate area"))
+                                @if (visit.Latitude.HasValue)
+                                {
+                                    <div class="text-secondary">≈ @visit.Latitude°, @visit.Longitude°</div>
+                                }
+                            </td>
+                            <td class="text-break">@visit.Device<div class="text-secondary">@visit.Model</div></td>
+                            <td><details><summary>Show IP</summary><code class="text-break">@visit.Ip</code></details></td>
+                            <td>
+                                <form method="post" action="/visit-details/remove/@visit.Id" onsubmit="return confirm('Remove this shared visit?')">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
 @if (Model.ProfileNeedsAttention)
 {
     <div class="alert alert-warning d-flex align-items-start">
