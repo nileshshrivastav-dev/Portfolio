@@ -29,6 +29,8 @@ try
     builder.Services.AddPersistence(builder.Configuration);
     builder.Services.AddIdentityConfiguration();
     builder.Services.AddApplicationServices();
+    builder.Services.AddSingleton<Portfolio.Traffic>();
+    builder.Services.AddHttpClient("festivals", client => client.Timeout = TimeSpan.FromSeconds(6));
 
     builder.Services.AddControllersWithViews(options =>
     {
@@ -91,6 +93,7 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseMiddleware<Portfolio.TrafficMiddleware>();
 
     app.MapControllerRoute(
         name: "areas",
