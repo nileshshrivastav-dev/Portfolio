@@ -189,7 +189,7 @@
         ['12-25', 'Merry Christmas', 'Wishing you and your family a season filled with warmth and joy.', '🎄']
     ];
 
-    // Update from the Indian festival calendar each year. Never repeat a lunar date by default.
+    // Verified fallback dates also supply local greetings for later feed years.
     const dated = [
         ['2027-03-06', 'Happy Maha Shivratri', 'May you find peace, strength and clarity.', '🪷'],
         ['2027-03-10', 'Eid Mubarak', 'Wishing you and your loved ones peace and a table full of joy.', '🌙'],
@@ -202,8 +202,8 @@
     ];
 
     // Only known celebrations can select a local message and theme.
-    const names = [/^maha shivaratri|^maha shivratri/i, /^(eid|id)[ -]?(ul|al)[ -]?fitr/i,
-        /^holi$/i, /^raksha bandhan/i, /^(krishna )?janmashtami/i, /^dussehra|^vijayadashami/i,
+    const names = [/^maha shivaratri|^maha shivratri/i, /^(ramzan (id|eid)|(eid|id)[ -]?(ul|al)[ -]?fitr)/i,
+        /^holi$/i, /^raksha bandhan/i, /^(krishna )?janmashtami$/i, /^dussehra|^vijayadashami/i,
         /^(diwali|deepavali)/i, /^guru nanak/i];
     const palettes = {
         '🎄': ['#083e36', '#136552', '#d2ece1', '❄'],
@@ -225,6 +225,7 @@
                 if (index < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
                 const [, ...wish] = dated[index];
                 const key = date.slice(0, 4) + wish[0];
+                if (/tentative/i.test(name)) wish[1] += " Date subject to moon sighting.";
                 if (!merged.has(key)) merged.set(key, [date, ...wish]);
             }
             events = Array.from(merged.values());
