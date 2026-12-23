@@ -6,13 +6,7 @@ namespace Portfolio.ViewModels.Public;
 
 public class HomeViewModel
 {
-    public required ProfileDto Profile { get; init; }
-    public IReadOnlyList<SocialLinkDto> SocialLinks { get; init; } = Array.Empty<SocialLinkDto>();
-    public IReadOnlyList<SkillDto> FeaturedSkills { get; init; } = Array.Empty<SkillDto>();
-    public IReadOnlyList<ProjectDto> FeaturedProjects { get; init; } = Array.Empty<ProjectDto>();
-    public ExperienceDto? CurrentRole { get; init; }
-    public int TotalProjects { get; init; }
-    public int TotalSkills { get; init; }
+    public required ResumeDto Resume { get; init; }
     public bool ResumeDownloadEnabled { get; init; }
 }
 
