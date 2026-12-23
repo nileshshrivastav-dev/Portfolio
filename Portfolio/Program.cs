@@ -30,6 +30,7 @@ try
     builder.Services.AddIdentityConfiguration();
     builder.Services.AddApplicationServices();
     builder.Services.AddSingleton<Portfolio.Traffic>();
+    builder.Services.AddSingleton<Portfolio.VisitStore>();
     builder.Services.AddHttpClient("festivals", client => client.Timeout = TimeSpan.FromSeconds(6));
 
     builder.Services.AddControllersWithViews(options =>
