@@ -7,38 +7,29 @@ namespace Portfolio.Controllers;
 /// <summary>The anonymous public site: hero, about, skills, experience and contact.</summary>
 public class HomeController : Controller
 {
-    private const int FeaturedSkillCount = 8;
-    private const int FeaturedProjectCount = 3;
 
     private readonly IPortfolioService _portfolioService;
     private readonly ISiteSettingService _siteSettingService;
     private readonly IContactService _contactService;
-    private readonly IProjectService _projectService;
-    private readonly ISkillService _skillService;
     private readonly ILogger<HomeController> _logger;
 
     public HomeController(
         IPortfolioService portfolioService,
-
         ISiteSettingService siteSettingService,
         IContactService contactService,
-        IProjectService projectService,
-        ISkillService skillService,
         ILogger<HomeController> logger)
     {
         _portfolioService = portfolioService;
         _siteSettingService = siteSettingService;
         _contactService = contactService;
-        _projectService = projectService;
-        _skillService = skillService;
         _logger = logger;
     }
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var profile = await _portfolioService.GetProfileAsync(cancellationToken);
-        if (profile is null)
+        var resume = await _portfolioService.GetResumeDataAsync(cancellationToken);
+        if (resume is null)
         {
             // Only reachable if the seeder has not run against this database.
             return View("NotConfigured");
@@ -48,18 +39,11 @@ public class HomeController : Controller
 
         var model = new HomeViewModel
         {
-            Profile = profile,
-            SocialLinks = await _portfolioService.GetSocialLinksAsync(cancellationToken),
-            FeaturedSkills = await _portfolioService.GetFeaturedSkillsAsync(FeaturedSkillCount, cancellationToken),
-            FeaturedProjects = await _portfolioService.GetFeaturedProjectsAsync(FeaturedProjectCount, cancellationToken),
-            CurrentRole = (await _portfolioService.GetExperiencesAsync(cancellationToken))
-                          .FirstOrDefault(e => e.IsCurrent),
-            TotalProjects = await _projectService.CountPublishedAsync(cancellationToken),
-            TotalSkills = await _skillService.CountAsync(cancellationToken),
+            Resume = resume,
             ResumeDownloadEnabled = settings.EnableResumeDownload
         };
 
-        ViewData["MetaDescription"] = profile.MetaDescription;
+        ViewData["MetaDescription"] = resume.Profile.MetaDescription;
         return View(model);
     }
 
