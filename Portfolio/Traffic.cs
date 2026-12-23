@@ -63,7 +63,7 @@ public sealed class Traffic(IWebHostEnvironment host, ILogger<Traffic> log)
 
 public sealed class TrafficMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, Traffic traffic)
+    public async Task InvokeAsync(HttpContext context, Traffic traffic, VisitStore visits)
     {
         var request = context.Request;
         var action = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
@@ -81,6 +81,8 @@ public sealed class TrafficMiddleware(RequestDelegate next)
             && !request.Headers["Sec-Purpose"].ToString().Contains("prefetch")
             && !new[] { "bot", "spider", "crawler" }.Any(s => agent.Contains(s, StringComparison.OrdinalIgnoreCase)))
         {
+            if (request.Headers["DNT"] != "1" && request.Headers["Sec-GPC"] != "1")
+                context.Response.Headers["Accept-CH"] = "Sec-CH-UA-Model";
             var entry = !Uri.TryCreate(request.Headers.Referer.ToString(), UriKind.Absolute, out var from)
                 || !string.Equals(from.Host, request.Host.Host, StringComparison.OrdinalIgnoreCase);
             var mobile = agent.Contains("Mobile", StringComparison.OrdinalIgnoreCase) || agent.Contains("Android");
@@ -90,7 +92,10 @@ public sealed class TrafficMiddleware(RequestDelegate next)
                 if (response.StatusCode != 200 || context.RequestAborted.IsCancellationRequested) return;
                 if (page == "Download" ? response.Headers.ContentDisposition.ToString().StartsWith("attachment", StringComparison.OrdinalIgnoreCase)
                     : response.ContentType?.StartsWith("text/html") == true)
+                {
                     await traffic.CountAsync(page, mobile, entry);
+                    if (page != "Download") await visits.RecordAsync(context, page);
+                }
             });
         }
         await next(context);
