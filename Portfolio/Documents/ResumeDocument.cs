@@ -44,9 +44,8 @@ public class ResumeDocument : IDocument
         {
             page.Size(PageSizes.A4);
             page.Margin(36);
-            page.DefaultTextStyle(text => text.FontSize(9.5f).FontColor(HeadingColor).LineHeight(1.25f));
+            page.DefaultTextStyle(text => text.FontSize(10f).FontColor(HeadingColor).LineHeight(1.3f));
 
-            page.Header().Element(ComposeHeader);
             page.Content().Element(ComposeContent);
             page.Footer().Element(ComposeFooter);
         });
@@ -54,7 +53,7 @@ public class ResumeDocument : IDocument
 
     private void ComposeHeader(IContainer container)
     {
-        container.PaddingBottom(14).Column(column =>
+        container.Column(column =>
         {
             column.Item().Row(row =>
             {
@@ -136,7 +135,8 @@ public class ResumeDocument : IDocument
     {
         container.Column(column =>
         {
-            column.Spacing(12);
+            column.Spacing(16);
+            column.Item().Element(ComposeHeader);
 
             var summary = string.IsNullOrWhiteSpace(_model.Profile.About)
                 ? _model.Profile.ShortIntro
@@ -159,7 +159,7 @@ public class ResumeDocument : IDocument
             {
                 column.Item().Element(c => Section(c, "Experience", inner =>
                 {
-                    inner.Spacing(9);
+                    inner.Spacing(13);
 
                     foreach (var experience in _model.Experiences)
                     {
@@ -170,13 +170,13 @@ public class ResumeDocument : IDocument
 
             if (_model.Projects.Count > 0)
             {
-                column.Item().Element(c => Section(c, "Selected Projects", inner =>
+                column.Item().EnsureSpace(220).Element(c => Section(c, "Selected Projects", inner =>
                 {
-                    inner.Spacing(7);
+                    inner.Spacing(14);
 
                     foreach (var project in _model.Projects)
                     {
-                        inner.Item().Element(e => ComposeProject(e, project));
+                        inner.Item().PreventPageBreak().Element(e => ComposeProject(e, project));
                     }
                 }));
             }
@@ -185,7 +185,7 @@ public class ResumeDocument : IDocument
             {
                 column.Item().Element(c => Section(c, "Technical Skills", inner =>
                 {
-                    inner.Spacing(3);
+                    inner.Spacing(6);
 
                     foreach (var category in _model.SkillCategories)
                     {
@@ -203,7 +203,7 @@ public class ResumeDocument : IDocument
             {
                 column.Item().Element(c => Section(c, "Education", inner =>
                 {
-                    inner.Spacing(7);
+                    inner.Spacing(14);
 
                     foreach (var education in _model.Educations)
                     {
@@ -216,7 +216,7 @@ public class ResumeDocument : IDocument
             {
                 column.Item().Element(c => Section(c, "Certifications", inner =>
                 {
-                    inner.Spacing(3);
+                    inner.Spacing(6);
 
                     foreach (var certification in _model.Certifications)
                     {
@@ -236,7 +236,7 @@ public class ResumeDocument : IDocument
     /// <summary>A titled section: small caps heading, hairline rule, then the body.</summary>
     private static void Section(IContainer container, string title, Action<ColumnDescriptor> body)
     {
-        container.Column(column =>
+        container.EnsureSpace(85).Column(column =>
         {
             column.Item()
                   .Text(title.ToUpperInvariant())
@@ -323,11 +323,11 @@ public class ResumeDocument : IDocument
                 }
             });
 
-            column.Item().Text(project.ShortDescription).FontColor(MutedColor);
+            column.Item().PaddingTop(3).Text(project.ShortDescription).FontColor(MutedColor);
 
             if (project.Technologies.Count > 0)
             {
-                column.Item().Text(string.Join(" · ", project.Technologies))
+                column.Item().PaddingTop(3).Text(string.Join(" · ", project.Technologies))
                       .FontSize(8.5f).FontColor(AccentColor);
             }
         });
