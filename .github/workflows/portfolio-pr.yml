@@ -18,3 +18,13 @@ jobs:
           dotnet-version: '9.x'
       - name: Build and run regression tests
         run: dotnet test Portfolio.Tests/Portfolio.Tests.csproj --configuration Release
+      - name: Package IIS application update
+        run: |
+          dotnet publish Portfolio/Portfolio.csproj -c Release -r win-x64 --self-contained false -o "$RUNNER_TEMP/publish"
+          cd "$RUNNER_TEMP/publish"
+          zip "$GITHUB_WORKSPACE/portfolio-update.zip" Portfolio.dll Portfolio.pdb wwwroot/js/site.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-update
+          path: portfolio-update.zip
+          retention-days: 3
