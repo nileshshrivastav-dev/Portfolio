@@ -201,6 +201,59 @@
         ['2027-11-14', 'Happy Gurpurab', 'Wishing you a day filled with kindness, service and gratitude.', '🙏']
     ];
 
+    // Only known celebrations can select a local message and theme.
+    const names = [/^maha shivaratri|^maha shivratri/i, /^(eid|id)[ -]?(ul|al)[ -]?fitr/i,
+        /^holi$/i, /^raksha bandhan/i, /^(krishna )?janmashtami/i, /^dussehra|^vijayadashami/i,
+        /^(diwali|deepavali)/i, /^guru nanak/i];
+    const palettes = {
+        '🎄': ['#083e36', '#136552', '#d2ece1', '❄'],
+        '🎨': ['#8a1755', '#542491', '#f8d9ee', '✦'],
+        '🪔': ['#54164f', '#a53a12', '#ffe4bd', '✧'],
+        '🔥': ['#682528', '#943c19', '#ffdfbc', '✦'],
+        '🌙': ['#11316a', '#085565', '#cef0ee', '✧'],
+        '🇮🇳': ['#173568', '#09634c', '#ffe6c7', '✦']
+    };
+    let events = dated.slice();
+    async function syncCalendar() {
+        try {
+            const response = await fetch('/api/portfolio/festivals', { signal: AbortSignal.timeout(9500) });
+            if (!response.ok) return;
+            const list = await response.json();
+            const merged = new Map(dated.map(row => [row[0].slice(0, 4) + row[1], row]));
+            for (const { name, date } of list) {
+                const index = names.findIndex(pattern => pattern.test(name));
+                if (index < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+                const [, ...wish] = dated[index];
+                const key = date.slice(0, 4) + wish[0];
+                if (!merged.has(key)) merged.set(key, [date, ...wish]);
+            }
+            events = Array.from(merged.values());
+            refresh();
+        } catch { /* Keep built-in dates when the feed is unavailable. */ }
+    }
+
+    const theme = document.createElement('style');
+    theme.textContent = `
+        .pf-hero.pf-festive {background:radial-gradient(ellipse at 86% 0,var(--season),transparent 62%),white}
+        .pf-season {position:relative;overflow:hidden;isolation:isolate}
+        .pf-season::after {content:attr(data-pattern);position:absolute;right:6%;top:8%;font-size:2.3rem;
+            letter-spacing:.45em;opacity:.15;z-index:-1;pointer-events:none}
+        @media (prefers-reduced-motion:no-preference) {
+            .pf-season::after {animation:pf-drift 7s ease-in-out infinite alternate}
+            @keyframes pf-drift {from {transform:translateY(-30%)} to {transform:translateY(55%)}}
+        }`;
+    document.head.append(theme);
+    function setTheme(icon) {
+        const section = hero.closest('.pf-hero');
+        section.classList.toggle('pf-festive', !!icon);
+        if (!icon) return section.style.removeProperty('--season');
+        const [first, last, tint, mark] = palettes[icon] || ['#152657', '#493881', '#e1dcff', '✧'];
+        section.style.setProperty('--season', tint);
+        banner.firstElementChild.classList.add('pf-season');
+        banner.firstElementChild.style.background = 'linear-gradient(110deg,' + first + ',' + last + ')';
+        banner.firstElementChild.dataset.pattern = mark + ' ' + mark + ' ' + mark;
+    }
+
     const day = 86400000;
     const indiaOffset = 330 * 60000; // IST is UTC+05:30 year-round.
     const banner = document.createElement('aside');
@@ -229,7 +282,7 @@
         const today = now - now % day;
         timer = setTimeout(refresh, today + day - now);
         const year = new Date(today).getUTCFullYear();
-        const calendar = dated.slice();
+        const calendar = events.slice();
         for (const y of [year, year + 1]) {
             for (const [date, ...wish] of annual) calendar.push([y + '-' + date, ...wish]);
         }
@@ -239,9 +292,11 @@
         const days = (Date.parse(date) - today) / day;
         if (days > 7 || dismissed === date) {
             banner.remove();
+            setTheme(null);
             return;
         }
 
+        setTheme(icon);
         banner.querySelector('span').textContent = icon;
         banner.querySelector('strong').textContent = title + '!';
         banner.querySelector('div.small').textContent = message;
@@ -254,12 +309,192 @@
         banner.querySelector('button').onclick = function () {
             dismissed = date;
             banner.remove();
+            setTheme(null);
         };
         if (!banner.isConnected) hero.closest('.pf-hero').before(banner);
     }
 
     refresh();
+    syncCalendar();
+    setInterval(syncCalendar, day);
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) refresh();
     });
+})();
+
+/** Recent public repositories and contributions, with a profile link even when rate limited. */
+(async function () {
+    const user = 'nileshshrivastav-dev';
+    const profile = 'https://github.com/' + user;
+    document.querySelectorAll('.pf-social a[href="https://github.com/"]').forEach(a => a.href = profile);
+    const target = document.querySelector('.pf-cta');
+    if (!target || !document.querySelector('.pf-hero')) return;
+    const section = document.createElement('section');
+    section.className = 'pf-section border-top';
+    section.innerHTML = `<div class="container">
+        <div class="d-flex gap-3 align-items-center justify-content-between flex-wrap mb-3">
+            <h2 class="pf-section-title mb-0"><i class="bi bi-github me-2"></i>On GitHub</h2>
+            <a class="btn btn-outline-accent btn-sm" target="_blank" rel="noopener noreferrer">All repositories ↗</a>
+        </div>
+        <p class="text-secondary">Loading public activity…</p><div class="row g-3"></div></div>`;
+    section.querySelector('a').href = profile + '?tab=repositories';
+    target.before(section);
+    const description = section.querySelector('p');
+    async function get(path) {
+        const result = await fetch('https://api.github.com/users/' + user + '/' + path, {
+            credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(6500)
+        });
+        if (!result.ok) throw new Error('GitHub unavailable');
+        return result.json();
+    }
+    const [repos, activity] = await Promise.allSettled([
+        get('repos?sort=pushed&per_page=12'), get('events/public?per_page=30')
+    ]);
+    const rows = repos.value?.filter(r => !r.fork && !r.archived).slice(0, 3) || [];
+    description.textContent = rows.length ? 'Recently updated repositories' : 'Explore my public work on GitHub.';
+    const event = activity.value?.find(x => ['PushEvent','PullRequestEvent','PullRequestReviewEvent'].includes(x.type));
+    if (event) {
+        const verbs = { PushEvent: 'Pushed to', PullRequestEvent: 'Pull request activity in', PullRequestReviewEvent: 'Reviewed code in' };
+        description.textContent = verbs[event.type] + ' ' + event.repo.name + ' · ' +
+            new Date(event.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+    for (const repo of rows) {
+        const cell = document.createElement('div');
+        cell.className = 'col-md-4';
+        cell.innerHTML = `<article class="card h-100 p-4 text-break">
+            <h3 class="h5"><a target="_blank" rel="noopener noreferrer"></a></h3>
+            <p class="small text-secondary flex-grow-1"></p><small></small></article>`;
+        const link = cell.querySelector('a');
+        link.href = profile + '/' + encodeURIComponent(repo.name);
+        link.textContent = repo.name;
+        cell.querySelector('p').textContent = repo.description || 'View source and documentation on GitHub.';
+        cell.querySelector('small').textContent = (repo.language || 'Code') + '  ·  ★ ' + repo.stargazers_count +
+            '  ·  Updated ' + new Date(repo.pushed_at).toLocaleDateString('en-GB');
+        section.querySelector('.row').append(cell);
+    }
+})();
+
+/** Local nearest-neighbour intent classifier. Only public facts are fetched, never the question. */
+(function () {
+    if (!document.querySelector('.pf-hero')) return;
+    const intents = {
+        intro: 'hello hi hey namaste|who is nilesh shrivastav|about yourself introduction profile background|kaun ho apne bare mein batao',
+        skills: 'what skills do you have|tech stack programming languages|technologies tools frameworks expertise|kya aata hai skills',
+        roles: 'work experience years employer career job history|where do you work company current role|kitna experience hai kaha kaam karte ho',
+        projects: 'show featured projects portfolio apps|what did you build examples|projects dikhao banaya',
+        education: 'college degree studies qualification education diploma|padhai kaha ki',
+        contact: 'how can i contact you email message reach|available for hire interview hiring opportunity|job ke liye sampark',
+        resume: 'download resume cv pdf biodata|resume chahiye|cv|resume',
+        github: 'github open source repositories repos contributions code link'
+    };
+    function tokens(text) {
+        return [...new Set(text.toLowerCase().match(/[a-z0-9+#.]+/g)?.map(w => w.replace(/\.$/, ''))
+            .filter(w => w && !['where','a','the','is','of','to','you','i','hai','your','me','do','what','can','for','how','about'].includes(w)) || [])];
+    }
+    const examples = Object.entries(intents).flatMap(([key, text]) =>
+        text.split('|').map(s => [key, tokens(s)]));
+    function classify(query) {
+        const words = tokens(query);
+        let best = 0, topic;
+        for (const [id, terms] of examples) {
+            const matches = terms.filter(w => words.includes(w)).length;
+            const score = matches / Math.sqrt(terms.length * words.length);
+            if (score > best) { best = score; topic = id; }
+        }
+        return topic;
+    }
+
+    const launcher = document.createElement('button');
+    launcher.className = 'btn btn-accent rounded-pill position-fixed shadow px-3 py-2 d-print-none';
+    launcher.style.cssText = 'bottom:1.2rem;right:4.6rem;z-index:1030';
+    launcher.innerHTML = '<i class="bi bi-chat-dots me-2"></i>Ask about Nilesh';
+    launcher.setAttribute('aria-haspopup', 'dialog');
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('aria-label', 'Portfolio assistant');
+    dialog.className = 'border-0 rounded-4 shadow p-0';
+    dialog.style.cssText = 'width:min(400px,94vw);margin:auto 3vw 3vh auto;color:#14243b;max-height:90dvh';
+    dialog.innerHTML = `<div class="d-flex flex-column" style="height:min(510px,86dvh)">
+        <div class="d-flex align-items-center text-white p-3" style="background:#152e54">
+            <div class="flex-grow-1"><strong>Portfolio assistant</strong>
+            <div class="small">Questions stay in your browser</div></div>
+            <button class="btn-close btn-close-white" aria-label="Close chat"></button>
+        </div>
+        <div class="p-3 overflow-auto flex-grow-1 bg-light" role="log" aria-live="polite"></div>
+        <div class="px-3 pt-2 d-flex flex-wrap gap-1"></div>
+        <form class="d-flex p-3 gap-2">
+            <input class="form-control" aria-label="Your question" placeholder="Ask about skills or projects…" maxlength="250" autocomplete="off" required>
+            <button class="btn btn-accent" type="submit">Send</button>
+        </form></div>`;
+    document.body.append(launcher, dialog);
+    const log = dialog.querySelector('[role=log]');
+    const form = dialog.querySelector('form');
+    const input = form.querySelector('input');
+    const shortcuts = form.previousElementSibling;
+    function bubble(text, href, label, mine = false) {
+        const box = document.createElement('div');
+        box.className = 'rounded-3 small p-3 mb-2 text-break ' + (mine ? 'bg-primary text-white ms-5' : 'bg-white border me-3');
+        box.style.whiteSpace = 'pre-line';
+        box.textContent = text;
+        if (href) {
+            const link = document.createElement('a');
+            link.href = href;
+            link.textContent = label;
+            link.className = 'd-block mt-2 fw-semibold';
+            box.append(link);
+        }
+        log.append(box);
+        if (log.children.length > 30) log.firstElementChild.remove();
+        log.scrollTop = log.scrollHeight;
+    }
+    let facts;
+    async function answer(query) {
+        const topic = classify(query);
+        if (topic === 'github') return bubble('Find public repositories and activity here.', 'https://github.com/nileshshrivastav-dev', 'GitHub profile ↗');
+        if (topic === 'resume') return document.querySelector('.pf-hero a[href="/resume/download"]')
+            ? bubble('Get the latest PDF here.', '/resume/download', 'Download resume')
+            : bubble('Please request a copy directly.', '/contact', 'Contact Nilesh');
+        if (!facts) {
+            const response = await fetch('/api/portfolio/facts', {signal: AbortSignal.timeout(7000)});
+            if (!response.ok) throw new Error('Facts unavailable');
+            facts = await response.json();
+        }
+        const f = facts;
+        const words = tokens(query);
+        const matches = text => tokens(text).some(w => w.length > 1 && words.includes(w));
+        const specific = f.projects.filter(p => tokens(p.title).some(w => words.includes(w) && !['portfolio','api','platform'].includes(w)));
+        const skills = f.skills.filter(matches);
+        if (topic === 'projects' || specific.length || (!topic && skills.length)) {
+            const selected = specific.length ? specific : skills.length ? f.projects.filter(p => p.technologies.some(matches)) : f.projects;
+            if (selected.length) return bubble(selected.slice(0, 3).map(p => p.title + ' — ' + p.shortDescription).join('\n\n'), '/projects', 'See all projects');
+        }
+        if (skills.length && !topic) return bubble('Listed skills include ' + skills.join(', ') + '.', '/skills', 'See skills');
+        switch (topic) {
+            case 'intro': return bubble([f.fullName, f.title, f.shortIntro].filter(Boolean).join('\n'), '/about', 'About Nilesh');
+            case 'skills': return bubble(f.skills.join(', ') || 'See the latest skills here.', '/skills', 'Explore skills');
+            case 'roles': return bubble(f.yearsOfExperience + '+ years of experience.\n' + f.roles.slice(0, 3).map(r => r.jobTitle + ' at ' + r.companyName + ' · ' + r.dateRange).join('\n'), '/experience', 'Work history');
+            case 'education': return bubble(f.education.map(e => e.degree + ' · ' + e.institution).join('\n') || 'See the education section.', '/experience', 'Education');
+            case 'contact': return bubble(f.availableForHire ? 'Nilesh is open to new opportunities. Share your role or question here.' : 'Send a message via the contact page.', '/contact', 'Contact Nilesh');
+            default: return bubble('I don’t have a verified answer for that. Try skills, projects, experience, education or contact.', '/contact', 'Ask Nilesh directly');
+        }
+    }
+    async function ask(query) {
+        if (!query || form.ariaBusy === 'true') return;
+        form.ariaBusy = 'true';
+        input.value = '';
+        bubble(query, null, null, true);
+        try { await answer(query); }
+        catch { bubble('The profile is temporarily unavailable. You can still browse the portfolio.', '/about', 'About Nilesh'); }
+        finally { form.ariaBusy = 'false'; }
+    }
+    for (const label of ['Skills', 'Projects', 'Experience', 'Resume', 'Contact']) {
+        const button = document.createElement('button');
+        button.className = 'btn btn-sm btn-outline-accent rounded-pill';
+        button.textContent = label;
+        button.onclick = () => ask(label);
+        shortcuts.append(button);
+    }
+    launcher.onclick = () => { dialog.showModal(); input.focus(); };
+    dialog.querySelector('.btn-close').onclick = () => dialog.close();
+    form.onsubmit = event => { event.preventDefault(); ask(input.value.trim()); };
+    bubble('Hi! I can help you explore Nilesh’s portfolio. What would you like to know?');
 })();
