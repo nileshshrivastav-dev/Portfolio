@@ -22,6 +22,69 @@
     </a>
 </div>
 
+@inject Portfolio.Traffic TrafficStore
+@{
+    var traffic = await TrafficStore.ReadAsync();
+    var today = Portfolio.Traffic.Today;
+}
+<section class="card border-0 shadow-sm mb-4" aria-label="Visitor analytics">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+            <h2 class="h5 mb-0">Visitor analytics</h2>
+            <span class="small text-secondary">Last 30 days · IST</span>
+        </div>
+        @if (traffic == null)
+        {
+            <p>Traffic data is temporarily unavailable.</p>
+        }
+        else
+        {
+            var month = traffic.Where(x => x.Key >= today.AddDays(-29)).Select(x => x.Value).ToArray();
+            var views = month.Sum(x => x.Views);
+            var metrics = new[] { ("Visit entries", month.Sum(x => x.Entries)), ("Page views", views),
+                ("Mobile views", month.Sum(x => x.Mobile)), ("Resume downloads", month.Sum(x => x.Downloads)) };
+            <div class="row g-3 mb-4">
+                @foreach (var (label, value) in metrics)
+                {
+                    <div class="col-6 col-lg-3">
+                        <div class="p-3 rounded bg-body-tertiary">
+                            <div class="small text-secondary">@label</div>
+                            <strong class="fs-3">@value</strong>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="row g-4">
+                <div class="col-md-7">
+                    <table class="table table-sm small align-middle">
+                        <caption class="caption-top">Last seven days</caption>
+                        <thead><tr><th>Date</th><th>Entries</th><th>Views</th><th>Downloads</th></tr></thead>
+                        <tbody>
+                        @for (int offset = 0; offset < 7; offset++)
+                        {
+                            var date = today.AddDays(-offset);
+                            var counts = traffic.GetValueOrDefault(date) ?? new Portfolio.DailyTraffic();
+                            <tr><td>@date.ToString("dd MMM")</td><td>@counts.Entries</td><td>@counts.Views</td><td>@counts.Downloads</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="col-md-5">
+                    <h3 class="small">Page views by section</h3>
+                    @if (views == 0) { <p class="small">Waiting for the first public page view.</p> }
+                    @foreach (var item in month.SelectMany(m => m.Pages).GroupBy(k => k.Key)
+                        .Select(g => new { Name = g.Key, Total = g.Sum(k => k.Value) }).OrderByDescending(t => t.Total))
+                    {
+                        <div class="small d-flex justify-content-between"><span>@item.Name</span><strong>@item.Total</strong></div>
+                        <progress class="w-100 mb-1" aria-label="@item.Name" value="@item.Total" max="@views"></progress>
+                    }
+                </div>
+            </div>
+            <p class="small text-secondary mb-0">Entries estimate visits from external or missing referrers. Repeat visitors may count again. Downloads count successful PDF attachment responses. Signed-in visits are excluded.</p>
+        }
+    </div>
+</section>
+
 @if (Model.ProfileNeedsAttention)
 {
     <div class="alert alert-warning d-flex align-items-start">
