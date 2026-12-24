@@ -38,11 +38,36 @@ jobs:
                           last = int(hi)
                   assert last > 0
           PY
+      - name: Build compact India city lookup (DB-IP Lite, CC BY 4.0)
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts --silent @ip-location-db/dbip-city > city-package.txt
+          tar -xzf "$(tail -1 city-package.txt)" package/dbip-city-ipv4.csv package/dbip-city-ipv6.csv
+          python3 - <<'PY'
+          import csv, ipaddress, struct
+          cities = {}
+          with open('publish/App_Data/cities.bin','wb') as out:
+              for version in (4, 6):
+                  last = -1
+                  with open(f'package/dbip-city-ipv{version}.csv') as data:
+                      for start, end, cc, city, *_ in csv.reader(data):
+                          if cc != 'IN' or not city.strip():
+                              continue
+                          lo, hi = ipaddress.ip_address(start), ipaddress.ip_address(end)
+                          assert lo.version == hi.version == version and last < int(lo) <= int(hi)
+                          key = cities.setdefault(city.strip(), len(cities))
+                          out.write(bytes([version]) + lo.packed.rjust(16,b'\0') + hi.packed.rjust(16,b'\0') + struct.pack('>I', key))
+                          last = int(hi)
+                  assert last > 0
+          with open('publish/App_Data/cities.txt','w',encoding='utf-8') as names:
+              names.write('\n'.join(cities))
+          print('Indexed cities:', len(cities), list(cities)[:4])
+          PY
       - name: Package IIS application update
         run: |
           dotnet publish Portfolio/Portfolio.csproj -c Release -r win-x64 --self-contained false -o "$RUNNER_TEMP/publish"
           cd "$RUNNER_TEMP/publish"
-          zip "$GITHUB_WORKSPACE/portfolio-update.zip" Portfolio.dll Portfolio.pdb wwwroot/js/site.js App_Data/country.bin
+          zip "$GITHUB_WORKSPACE/portfolio-update.zip" Portfolio.dll Portfolio.pdb wwwroot/js/site.js App_Data/country.bin App_Data/cities.bin App_Data/cities.txt
       - uses: actions/upload-artifact@v4
         with:
           name: portfolio-update
