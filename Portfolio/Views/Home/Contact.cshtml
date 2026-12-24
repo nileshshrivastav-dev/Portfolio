@@ -1,4 +1,5 @@
 @model ContactViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration SiteConfig
 
 <section class="pf-page-header">
     <div class="container">
@@ -11,6 +12,40 @@
 
 <section class="pf-section">
     <div class="container">
+        @if (Model.Profile is { } person)
+        {
+            var digits = new string((person.Phone ?? "").Where(char.IsAsciiDigit).ToArray());
+            var notice = SiteConfig["Recruiting:NoticePeriod"] ?? "30 days";
+            <section id="recruiters" class="card rounded-4 p-3 p-md-4 mb-4" style="scroll-margin-top:6rem">
+                <div class="d-flex flex-wrap gap-4 align-items-center justify-content-between">
+                    <div class="flex-grow-1" style="min-width:0;flex-basis:320px">
+                        <h2 class="h4">Recruiter contact</h2>
+                        <p class="text-secondary">@(person.AvailableForHire ? "Open to opportunities" : "Currently unavailable") · Notice period @notice</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (person.AvailableForHire && Model.ContactFormEnabled)
+                            {
+                                <a href="#interview" id="request-slot" class="btn btn-accent">Schedule an interview</a>
+                            }
+                            @if (digits.Length is >= 10 and <= 15)
+                            {
+                                <a class="btn btn-outline-success" target="_blank" rel="noopener noreferrer" href="https://wa.me/@digits">
+                                    <i class="bi bi-whatsapp me-1"></i>WhatsApp
+                                </a>
+                            }
+                            <button type="button" class="btn btn-outline-accent" id="save-card" data-name="@person.FullName"
+                                data-title="@person.Title" data-email="@person.Email" data-phone="@person.Phone">Download visiting card</button>
+                        </div>
+                        <span id="card-status" class="small" role="status"></span>
+                    </div>
+                    <div class="text-center">
+                        <img id="portfolio-qr" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OTIiIGhlaWdodD0iNDkyIiB2aWV3Qm94PSIwIDAgMzcgMzciIHNoYXBlLXJlbmRlcmluZz0iY3Jpc3BFZGdlcyI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0id2hpdGUiLz48cGF0aCBkPSJNNCA0aDF2MWgtMXpNNSA0aDF2MWgtMXpNNiA0aDF2MWgtMXpNNyA0aDF2MWgtMXpNOCA0aDF2MWgtMXpNOSA0aDF2MWgtMXpNMTAgNGgxdjFoLTF6TTEzIDRoMXYxaC0xek0xNCA0aDF2MWgtMXpNMTkgNGgxdjFoLTF6TTIwIDRoMXYxaC0xek0yMiA0aDF2MWgtMXpNMjMgNGgxdjFoLTF6TTI0IDRoMXYxaC0xek0yNiA0aDF2MWgtMXpNMjcgNGgxdjFoLTF6TTI4IDRoMXYxaC0xek0yOSA0aDF2MWgtMXpNMzAgNGgxdjFoLTF6TTMxIDRoMXYxaC0xek0zMiA0aDF2MWgtMXpNNCA1aDF2MWgtMXpNMTAgNWgxdjFoLTF6TTEzIDVoMXYxaC0xek0yMiA1aDF2MWgtMXpNMjYgNWgxdjFoLTF6TTMyIDVoMXYxaC0xek00IDZoMXYxaC0xek02IDZoMXYxaC0xek03IDZoMXYxaC0xek04IDZoMXYxaC0xek0xMCA2aDF2MWgtMXpNMTIgNmgxdjFoLTF6TTE0IDZoMXYxaC0xek0xNSA2aDF2MWgtMXpNMTggNmgxdjFoLTF6TTIwIDZoMXYxaC0xek0yNCA2aDF2MWgtMXpNMjYgNmgxdjFoLTF6TTI4IDZoMXYxaC0xek0yOSA2aDF2MWgtMXpNMzAgNmgxdjFoLTF6TTMyIDZoMXYxaC0xek00IDdoMXYxaC0xek02IDdoMXYxaC0xek03IDdoMXYxaC0xek04IDdoMXYxaC0xek0xMCA3aDF2MWgtMXpNMTIgN2gxdjFoLTF6TTE0IDdoMXYxaC0xek0xNSA3aDF2MWgtMXpNMjEgN2gxdjFoLTF6TTI0IDdoMXYxaC0xek0yNiA3aDF2MWgtMXpNMjggN2gxdjFoLTF6TTI5IDdoMXYxaC0xek0zMCA3aDF2MWgtMXpNMzIgN2gxdjFoLTF6TTQgOGgxdjFoLTF6TTYgOGgxdjFoLTF6TTcgOGgxdjFoLTF6TTggOGgxdjFoLTF6TTEwIDhoMXYxaC0xek0xMiA4aDF2MWgtMXpNMTMgOGgxdjFoLTF6TTE2IDhoMXYxaC0xek0xNyA4aDF2MWgtMXpNMTggOGgxdjFoLTF6TTE5IDhoMXYxaC0xek0yMyA4aDF2MWgtMXpNMjQgOGgxdjFoLTF6TTI2IDhoMXYxaC0xek0yOCA4aDF2MWgtMXpNMjkgOGgxdjFoLTF6TTMwIDhoMXYxaC0xek0zMiA4aDF2MWgtMXpNNCA5aDF2MWgtMXpNMTAgOWgxdjFoLTF6TTEyIDloMXYxaC0xek0xNiA5aDF2MWgtMXpNMTcgOWgxdjFoLTF6TTE4IDloMXYxaC0xek0xOSA5aDF2MWgtMXpNMjAgOWgxdjFoLTF6TTIxIDloMXYxaC0xek0yNCA5aDF2MWgtMXpNMjYgOWgxdjFoLTF6TTMyIDloMXYxaC0xek00IDEwaDF2MWgtMXpNNSAxMGgxdjFoLTF6TTYgMTBoMXYxaC0xek03IDEwaDF2MWgtMXpNOCAxMGgxdjFoLTF6TTkgMTBoMXYxaC0xek0xMCAxMGgxdjFoLTF6TTEyIDEwaDF2MWgtMXpNMTQgMTBoMXYxaC0xek0xNiAxMGgxdjFoLTF6TTE4IDEwaDF2MWgtMXpNMjAgMTBoMXYxaC0xek0yMiAxMGgxdjFoLTF6TTI0IDEwaDF2MWgtMXpNMjYgMTBoMXYxaC0xek0yNyAxMGgxdjFoLTF6TTI4IDEwaDF2MWgtMXpNMjkgMTBoMXYxaC0xek0zMCAxMGgxdjFoLTF6TTMxIDEwaDF2MWgtMXpNMzIgMTBoMXYxaC0xek0xMiAxMWgxdjFoLTF6TTE0IDExaDF2MWgtMXpNMTUgMTFoMXYxaC0xek0xNyAxMWgxdjFoLTF6TTIwIDExaDF2MWgtMXpNMjIgMTFoMXYxaC0xek0yMyAxMWgxdjFoLTF6TTQgMTJoMXYxaC0xek02IDEyaDF2MWgtMXpNNyAxMmgxdjFoLTF6TTggMTJoMXYxaC0xek05IDEyaDF2MWgtMXpNMTAgMTJoMXYxaC0xek0xNCAxMmgxdjFoLTF6TTE2IDEyaDF2MWgtMXpNMTggMTJoMXYxaC0xek0yMSAxMmgxdjFoLTF6TTIyIDEyaDF2MWgtMXpNMjQgMTJoMXYxaC0xek0yNiAxMmgxdjFoLTF6TTI3IDEyaDF2MWgtMXpNMjggMTJoMXYxaC0xek0yOSAxMmgxdjFoLTF6TTMwIDEyaDF2MWgtMXpNNSAxM2gxdjFoLTF6TTYgMTNoMXYxaC0xek03IDEzaDF2MWgtMXpNOCAxM2gxdjFoLTF6TTExIDEzaDF2MWgtMXpNMTIgMTNoMXYxaC0xek0xNCAxM2gxdjFoLTF6TTE2IDEzaDF2MWgtMXpNMjEgMTNoMXYxaC0xek0yMiAxM2gxdjFoLTF6TTIzIDEzaDF2MWgtMXpNMjQgMTNoMXYxaC0xek0yNiAxM2gxdjFoLTF6TTI3IDEzaDF2MWgtMXpNMjggMTNoMXYxaC0xek0zMiAxM2gxdjFoLTF6TTcgMTRoMXYxaC0xek0xMCAxNGgxdjFoLTF6TTExIDE0aDF2MWgtMXpNMTMgMTRoMXYxaC0xek0xNCAxNGgxdjFoLTF6TTE1IDE0aDF2MWgtMXpNMTYgMTRoMXYxaC0xek0xOSAxNGgxdjFoLTF6TTIwIDE0aDF2MWgtMXpNMjEgMTRoMXYxaC0xek0yNCAxNGgxdjFoLTF6TTI1IDE0aDF2MWgtMXpNMjcgMTRoMXYxaC0xek0yOCAxNGgxdjFoLTF6TTQgMTVoMXYxaC0xek03IDE1aDF2MWgtMXpNOSAxNWgxdjFoLTF6TTEyIDE1aDF2MWgtMXpNMTMgMTVoMXYxaC0xek0xNSAxNWgxdjFoLTF6TTE2IDE1aDF2MWgtMXpNMTggMTVoMXYxaC0xek0xOSAxNWgxdjFoLTF6TTIwIDE1aDF2MWgtMXpNMjIgMTVoMXYxaC0xek0yNiAxNWgxdjFoLTF6TTI3IDE1aDF2MWgtMXpNMjggMTVoMXYxaC0xek0yOSAxNWgxdjFoLTF6TTMxIDE1aDF2MWgtMXpNNyAxNmgxdjFoLTF6TTkgMTZoMXYxaC0xek0xMCAxNmgxdjFoLTF6TTEzIDE2aDF2MWgtMXpNMTUgMTZoMXYxaC0xek0xNiAxNmgxdjFoLTF6TTIxIDE2aDF2MWgtMXpNMjkgMTZoMXYxaC0xek0zMCAxNmgxdjFoLTF6TTYgMTdoMXYxaC0xek04IDE3aDF2MWgtMXpNOSAxN2gxdjFoLTF6TTE1IDE3aDF2MWgtMXpNMTcgMTdoMXYxaC0xek0xOCAxN2gxdjFoLTF6TTIwIDE3aDF2MWgtMXpNMjMgMTdoMXYxaC0xek0yNCAxN2gxdjFoLTF6TTI1IDE3aDF2MWgtMXpNMjYgMTdoMXYxaC0xek0yNyAxN2gxdjFoLTF6TTI4IDE3aDF2MWgtMXpNMzIgMTdoMXYxaC0xek03IDE4aDF2MWgtMXpNMTAgMThoMXYxaC0xek0xMyAxOGgxdjFoLTF6TTE1IDE4aDF2MWgtMXpNMTYgMThoMXYxaC0xek0xNyAxOGgxdjFoLTF6TTE4IDE4aDF2MWgtMXpNMTkgMThoMXYxaC0xek0yMCAxOGgxdjFoLTF6TTIxIDE4aDF2MWgtMXpNMjIgMThoMXYxaC0xek0yNSAxOGgxdjFoLTF6TTI2IDE4aDF2MWgtMXpNMjggMThoMXYxaC0xek0yOSAxOGgxdjFoLTF6TTMwIDE4aDF2MWgtMXpNNCAxOWgxdjFoLTF6TTUgMTloMXYxaC0xek03IDE5aDF2MWgtMXpNOCAxOWgxdjFoLTF6TTkgMTloMXYxaC0xek0xMSAxOWgxdjFoLTF6TTEzIDE5aDF2MWgtMXpNMTQgMTloMXYxaC0xek0xNyAxOWgxdjFoLTF6TTIwIDE5aDF2MWgtMXpNMjMgMTloMXYxaC0xek0yNCAxOWgxdjFoLTF6TTI1IDE5aDF2MWgtMXpNMjcgMTloMXYxaC0xek0zMSAxOWgxdjFoLTF6TTQgMjBoMXYxaC0xek01IDIwaDF2MWgtMXpNNiAyMGgxdjFoLTF6TTkgMjBoMXYxaC0xek0xMCAyMGgxdjFoLTF6TTEzIDIwaDF2MWgtMXpNMTUgMjBoMXYxaC0xek0xNiAyMGgxdjFoLTF6TTE4IDIwaDF2MWgtMXpNMjEgMjBoMXYxaC0xek0yNCAyMGgxdjFoLTF6TTI5IDIwaDF2MWgtMXpNMzAgMjBoMXYxaC0xek00IDIxaDF2MWgtMXpNNSAyMWgxdjFoLTF6TTggMjFoMXYxaC0xek05IDIxaDF2MWgtMXpNMTIgMjFoMXYxaC0xek0xMyAyMWgxdjFoLTF6TTE1IDIxaDF2MWgtMXpNMjAgMjFoMXYxaC0xek0yMSAyMWgxdjFoLTF6TTIyIDIxaDF2MWgtMXpNMjMgMjFoMXYxaC0xek0yNCAyMWgxdjFoLTF6TTI2IDIxaDF2MWgtMXpNMjcgMjFoMXYxaC0xek0yOCAyMWgxdjFoLTF6TTMwIDIxaDF2MWgtMXpNMzIgMjFoMXYxaC0xek00IDIyaDF2MWgtMXpNNyAyMmgxdjFoLTF6TTggMjJoMXYxaC0xek0xMCAyMmgxdjFoLTF6TTExIDIyaDF2MWgtMXpNMTIgMjJoMXYxaC0xek0xMyAyMmgxdjFoLTF6TTE1IDIyaDF2MWgtMXpNMTkgMjJoMXYxaC0xek0yMCAyMmgxdjFoLTF6TTIxIDIyaDF2MWgtMXpNMjQgMjJoMXYxaC0xek0yNSAyMmgxdjFoLTF6TTI3IDIyaDF2MWgtMXpNMjggMjJoMXYxaC0xek0zMCAyMmgxdjFoLTF6TTQgMjNoMXYxaC0xek02IDIzaDF2MWgtMXpNNyAyM2gxdjFoLTF6TTE0IDIzaDF2MWgtMXpNMTYgMjNoMXYxaC0xek0xOCAyM2gxdjFoLTF6TTI2IDIzaDF2MWgtMXpNMzEgMjNoMXYxaC0xek00IDI0aDF2MWgtMXpNNiAyNGgxdjFoLTF6TTkgMjRoMXYxaC0xek0xMCAyNGgxdjFoLTF6TTExIDI0aDF2MWgtMXpNMTMgMjRoMXYxaC0xek0xNCAyNGgxdjFoLTF6TTE1IDI0aDF2MWgtMXpNMTYgMjRoMXYxaC0xek0xOSAyNGgxdjFoLTF6TTIxIDI0aDF2MWgtMXpNMjMgMjRoMXYxaC0xek0yNCAyNGgxdjFoLTF6TTI1IDI0aDF2MWgtMXpNMjYgMjRoMXYxaC0xek0yNyAyNGgxdjFoLTF6TTI4IDI0aDF2MWgtMXpNMzAgMjRoMXYxaC0xek0zMSAyNGgxdjFoLTF6TTMyIDI0aDF2MWgtMXpNMTIgMjVoMXYxaC0xek0xNCAyNWgxdjFoLTF6TTE1IDI1aDF2MWgtMXpNMTcgMjVoMXYxaC0xek0xOCAyNWgxdjFoLTF6TTIwIDI1aDF2MWgtMXpNMjEgMjVoMXYxaC0xek0yMiAyNWgxdjFoLTF6TTI0IDI1aDF2MWgtMXpNMjggMjVoMXYxaC0xek0yOSAyNWgxdjFoLTF6TTMwIDI1aDF2MWgtMXpNMzEgMjVoMXYxaC0xek0zMiAyNWgxdjFoLTF6TTQgMjZoMXYxaC0xek01IDI2aDF2MWgtMXpNNiAyNmgxdjFoLTF6TTcgMjZoMXYxaC0xek04IDI2aDF2MWgtMXpNOSAyNmgxdjFoLTF6TTEwIDI2aDF2MWgtMXpNMTcgMjZoMXYxaC0xek0xOCAyNmgxdjFoLTF6TTE5IDI2aDF2MWgtMXpNMjMgMjZoMXYxaC0xek0yNCAyNmgxdjFoLTF6TTI2IDI2aDF2MWgtMXpNMjggMjZoMXYxaC0xek0yOSAyNmgxdjFoLTF6TTMwIDI2aDF2MWgtMXpNNCAyN2gxdjFoLTF6TTEwIDI3aDF2MWgtMXpNMTIgMjdoMXYxaC0xek0xMyAyN2gxdjFoLTF6TTE0IDI3aDF2MWgtMXpNMTcgMjdoMXYxaC0xek0yMCAyN2gxdjFoLTF6TTIzIDI3aDF2MWgtMXpNMjQgMjdoMXYxaC0xek0yOCAyN2gxdjFoLTF6TTMyIDI3aDF2MWgtMXpNNCAyOGgxdjFoLTF6TTYgMjhoMXYxaC0xek03IDI4aDF2MWgtMXpNOCAyOGgxdjFoLTF6TTEwIDI4aDF2MWgtMXpNMTIgMjhoMXYxaC0xek0xMyAyOGgxdjFoLTF6TTE0IDI4aDF2MWgtMXpNMTUgMjhoMXYxaC0xek0xNiAyOGgxdjFoLTF6TTE4IDI4aDF2MWgtMXpNMjEgMjhoMXYxaC0xek0yNCAyOGgxdjFoLTF6TTI1IDI4aDF2MWgtMXpNMjYgMjhoMXYxaC0xek0yNyAyOGgxdjFoLTF6TTI4IDI4aDF2MWgtMXpNMzAgMjhoMXYxaC0xek0zMSAyOGgxdjFoLTF6TTQgMjloMXYxaC0xek02IDI5aDF2MWgtMXpNNyAyOWgxdjFoLTF6TTggMjloMXYxaC0xek0xMCAyOWgxdjFoLTF6TTEyIDI5aDF2MWgtMXpNMTMgMjloMXYxaC0xek0xNCAyOWgxdjFoLTF6TTE1IDI5aDF2MWgtMXpNMTcgMjloMXYxaC0xek0yMiAyOWgxdjFoLTF6TTI0IDI5aDF2MWgtMXpNMjkgMjloMXYxaC0xek0zMCAyOWgxdjFoLTF6TTMxIDI5aDF2MWgtMXpNMzIgMjloMXYxaC0xek00IDMwaDF2MWgtMXpNNiAzMGgxdjFoLTF6TTcgMzBoMXYxaC0xek04IDMwaDF2MWgtMXpNMTAgMzBoMXYxaC0xek0xMiAzMGgxdjFoLTF6TTE0IDMwaDF2MWgtMXpNMTUgMzBoMXYxaC0xek0xNyAzMGgxdjFoLTF6TTE5IDMwaDF2MWgtMXpNMjAgMzBoMXYxaC0xek0yNSAzMGgxdjFoLTF6TTI2IDMwaDF2MWgtMXpNMjcgMzBoMXYxaC0xek0yOCAzMGgxdjFoLTF6TTI5IDMwaDF2MWgtMXpNMzAgMzBoMXYxaC0xek0zMSAzMGgxdjFoLTF6TTQgMzFoMXYxaC0xek0xMCAzMWgxdjFoLTF6TTE0IDMxaDF2MWgtMXpNMTUgMzFoMXYxaC0xek0xNyAzMWgxdjFoLTF6TTE5IDMxaDF2MWgtMXpNMjAgMzFoMXYxaC0xek0yMyAzMWgxdjFoLTF6TTI0IDMxaDF2MWgtMXpNMjUgMzFoMXYxaC0xek0yNiAzMWgxdjFoLTF6TTI5IDMxaDF2MWgtMXpNMzEgMzFoMXYxaC0xek00IDMyaDF2MWgtMXpNNSAzMmgxdjFoLTF6TTYgMzJoMXYxaC0xek03IDMyaDF2MWgtMXpNOCAzMmgxdjFoLTF6TTkgMzJoMXYxaC0xek0xMCAzMmgxdjFoLTF6TTEyIDMyaDF2MWgtMXpNMTQgMzJoMXYxaC0xek0xNyAzMmgxdjFoLTF6TTE4IDMyaDF2MWgtMXpNMTkgMzJoMXYxaC0xek0yMSAzMmgxdjFoLTF6TTIzIDMyaDF2MWgtMXpNMjUgMzJoMXYxaC0xek0yNyAzMmgxdjFoLTF6TTMwIDMyaDF2MWgtMXoiIGZpbGw9IiMxMDI4NDIiLz48L3N2Zz4=" alt="Scan to open the portfolio" width="148" height="148" class="rounded d-block mx-auto" />
+                        <button type="button" class="btn btn-link btn-sm" id="share-qr">Share QR</button>
+                        <button type="button" class="btn btn-link btn-sm" id="save-qr">Save QR</button>
+                    </div>
+                </div>
+            </section>
+        }
+
         <div class="row gy-4">
             <div class="col-lg-5">
                 <div class="pf-contact-info h-100">
@@ -90,6 +125,17 @@
                                 <input asp-for="Website" tabindex="-1" autocomplete="off" />
                             </div>
 
+                            @if (Model.Profile?.AvailableForHire == true)
+                            {
+                                <details id="interview" class="p-3 border rounded mb-3" style="scroll-margin-top:6rem" open="@(ViewData["InterviewAt"] != null)">
+                                    <summary class="fw-semibold">Propose an interview time</summary>
+                                    <label for="interview-at" class="form-label mt-3">Preferred start in India (IST, UTC+05:30)</label>
+                                    <input class="form-control" id="interview-at" type="datetime-local" name="interviewAt"
+                                           min="@DateTime.UtcNow.AddMinutes(331).ToString("yyyy-MM-ddTHH:mm")" value="@ViewData["InterviewAt"]" />
+                                    @Html.ValidationMessage("interviewAt", null, new { @class = "small text-danger" })
+                                    <p class="small text-secondary mt-2 mb-0">Include the role, company and meeting details in your message. I will confirm by email. Leave the time empty for a regular message.</p>
+                                </details>
+                            }
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label asp-for="Name" class="form-label"></label>
@@ -135,4 +181,68 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+    (() => {
+        const card = document.getElementById('save-card');
+        if (!card) return;
+        const qr = document.getElementById('portfolio-qr');
+        const status = document.getElementById('card-status');
+        const details = document.getElementById('interview');
+        const slot = document.getElementById('interview-at');
+        document.getElementById('request-slot')?.addEventListener('click', () => {
+            details.open = true;
+            slot.focus();
+        });
+        slot?.addEventListener('change', () => {
+            const send = slot.form.querySelector('button[type=submit]');
+            send.textContent = slot.value ? 'Send interview request' : 'Send message';
+        });
+        async function exportImage(withProfile, share) {
+            try {
+                await qr.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = withProfile ? 1440 : 814;
+                canvas.height = withProfile ? 800 : 814;
+                const ctx = canvas.getContext('2d');
+                if (withProfile) {
+                    const profile = card.dataset;
+                    ctx.fillStyle = '#102842';
+                    ctx.fillRect(0,0,1440,800);
+                    ctx.fillStyle = '#54dfc6';
+                    ctx.fillRect(72,90,98,9);
+                    ctx.font = 'bold 70px system-ui';
+                    ctx.fillStyle = 'white';
+                    ctx.fillText(profile.name,72,220,830);
+                    ctx.fillStyle = '#54dfc6';
+                    ctx.font = '42px system-ui';
+                    ctx.fillText(profile.title,72,300,820);
+                    ctx.fillStyle = 'white';
+                    ctx.font = '36px system-ui';
+                    ctx.fillText(profile.email,72,480,820);
+                    ctx.fillText(profile.phone,72,550,820);
+                    ctx.fillStyle = '#b9cce2';
+                    ctx.fillText('nileshshrivastav.somee.com',72,698);
+                    ctx.drawImage(qr,934,175,444,444);
+                } else ctx.drawImage(qr,0,0,814,814);
+                const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+                const file = new File([blob],withProfile ? 'visiting-card.png' : 'portfolio-qr.png',{type:'image/png'});
+                if (share && navigator.canShare?.({files:[file]})) {
+                    await navigator.share({files:[file],title:card.dataset.name});
+                    return;
+                }
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(file);
+                a.download = file.name;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href),30000);
+                status.textContent = share ? 'QR downloaded for sharing.' : '';
+            } catch (error) {
+                if (error.name !== 'AbortError') status.textContent = 'Could not export the image. Please try again.';
+            }
+        }
+        card.onclick = () => exportImage(true,false);
+        document.getElementById('share-qr').onclick = () => exportImage(false,true);
+        document.getElementById('save-qr').onclick = () => exportImage(false,false);
+    })();
+    </script>
 }

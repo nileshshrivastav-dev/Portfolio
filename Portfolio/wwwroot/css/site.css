@@ -653,3 +653,107 @@ a {
         display: none !important;
     }
 }
+
+/* Theme surfaces and public portfolio interactions */
+html[data-bs-theme="dark"] {
+    --pf-ink: #edf3ff;
+    --pf-ink-muted: #afbed3;
+    --pf-surface: #0d1523;
+    --pf-surface-muted: #131f31;
+    --pf-border: #30415a;
+    --pf-accent: #8bc5ff;
+    --pf-accent-hover: #acd7ff;
+    --pf-accent-soft: #244261;
+    --bs-body-bg: var(--pf-surface);
+    --bs-body-color: var(--pf-ink);
+}
+[data-bs-theme="dark"] .pf-navbar { background: #0d1523f5 }
+[data-bs-theme="dark"] :is(.btn-accent,.btn-outline-accent:hover,.pf-brand-mark,.pf-badge-featured,.pf-back-to-top) { color: #081625 }
+[data-bs-theme="dark"] :is(.pf-availability,.pf-badge-current) { color: #72dfac }
+[data-bs-theme="dark"] .pf-hero.pf-festive { --season: #154144 !important }
+[data-bs-theme="dark"] .card { --bs-card-bg: var(--pf-surface-muted) }
+.pf-theme, .pf-options button, .pf-roles button {
+    background: var(--pf-surface);
+    color: var(--pf-ink);
+    border: 1px solid var(--pf-border);
+    border-radius: 12px;
+    min-height: 44px;
+    padding: .55rem 1rem;
+    font-weight: 600;
+}
+.pf-theme { width:44px; padding:0; font: 1.45rem/1 system-ui; border-radius:50%; margin-left:auto; margin-right:.5rem }
+.pf-theme:hover, .pf-options [aria-pressed=true], .pf-roles button:hover, .pf-roles button:focus-visible {
+    border-color:var(--pf-accent); background:var(--pf-accent-soft); color:var(--pf-accent);
+}
+.pf-options, .pf-roles { display:flex; flex-wrap:wrap; gap:.65rem; margin:1rem 0 2rem }
+.pf-roles button { text-align:left; flex:1 1 12rem; padding:1.1rem; border-top:3px solid var(--pf-accent); overflow-wrap:anywhere }
+.pf-roles small, .pf-role summary, .pf-kicker { color:var(--pf-accent); font-weight:650 }
+.pf-roles strong { display:block; margin:.45rem 0 }
+.pf-roles span { color:var(--pf-ink-muted); font-size:.86rem; font-weight:450 }
+.pf-role summary { padding-top:1rem; min-height:44px }
+.pf-timeline-content { scroll-margin:5rem }
+.pf-distribution { display:flex; height:12px; border-radius:9px; overflow:hidden; gap:3px }
+.pf-distribution span { background:var(--pf-accent) }
+.pf-distribution span:nth-child(4n+2) { background:#15a694 }
+.pf-distribution span:nth-child(4n+3) { background:#9773dc }
+.pf-distribution span:nth-child(4n) { background:#da9230 }
+.pf-kicker { text-transform:uppercase; letter-spacing:.14em; font-size:.78rem; margin-bottom:.75rem }
+.pf-case { list-style:none; padding:0; counter-reset:step }
+.pf-case li { display:flex; align-items:flex-start; gap:1rem; border-top:1px solid var(--pf-border); padding-top:1.25rem }
+.pf-case li::before { counter-increment:step; content:counter(step,decimal-leading-zero); color:var(--pf-accent); font:600 1.1rem/1.6 monospace }
+.pf-activity { padding:1.35rem; background:var(--pf-surface-muted); border:1px solid var(--pf-border); border-radius:1rem; margin-block:1.4rem; overflow-wrap:anywhere }
+.pf-days { display:grid; grid-template-columns:repeat(28,1fr); gap:4px }
+.pf-days button { padding:0; min-height:30px; border:none; border-radius:5px; background:var(--pf-border); background:color-mix(in srgb, #15aa84 var(--level), var(--pf-border)) }
+.pf-days button:is(:hover,[aria-pressed=true]) { outline:2px solid var(--pf-ink); outline-offset:1px }
+.pf-skill-row > .d-flex { flex-wrap:wrap; column-gap:.5rem }
+.pf-project-card .mt-auto { flex-wrap:wrap }
+@media(min-width:992px) {
+    .pf-theme { order:3; margin:0 0 0 .8rem }
+}
+@media(max-width:991px) {
+    .pf-days { grid-template-columns:repeat(14,1fr) }
+    .pf-hero-portrait { width: min(74vw,18rem) }
+}
+@media(max-width:575px) {
+    .pf-days { grid-template-columns:repeat(7,1fr) }
+    .pf-days button { min-height:36px }
+    .pf-roles { flex-wrap:nowrap; overflow:auto; scroll-snap-type:x proximity; padding:.35rem }
+    .pf-roles button { flex:0 0 80%; scroll-snap-align:start }
+    .pf-navbar .navbar-brand { margin-right:0; font-size:1rem }
+    .pf-theme { margin-right:.25rem }
+    .pf-navbar .navbar-toggler { padding:.375rem; min-height:44px }
+    .pf-brand-text { max-width:42vw; white-space:normal; line-height:1.1 }
+    .pf-hero-name, .pf-page-title { overflow-wrap:anywhere }
+    .pf-skill-card { padding:1rem }
+}
+@media(prefers-reduced-motion:no-preference) {
+    @keyframes pf-enter { from {opacity:0; transform:translateY(8px)} to {opacity:1; transform:none} }
+    .pf-hero-name, .pf-role[open] > :not(summary), .pf-skill-card, .pf-case li, .pf-activity {
+        animation:pf-enter .32s ease-out;
+    }
+    .pf-roles button, .pf-theme, .pf-days button { transition:transform .16s ease, background-color .2s }
+    :is(.pf-roles button,.pf-theme,.pf-days button):active { transform:scale(.96) }
+}
+@media print {
+    .pf-options, .pf-roles, .pf-theme { display:none }
+    .pf-reveal { opacity:1; transform:none }
+}
+.pf-cover {
+    display:grid; place-items:center; width:100%; height:100%; min-height:10rem;
+    background:radial-gradient(circle at 85% 0%, #38d9ba55, transparent 58%),
+        repeating-radial-gradient(circle at 10% 130%, transparent 0 18px,#ffffff19 19px 20px),#102f52;
+    color:white; font:750 3.3rem/1 system-ui; letter-spacing:-.05em;
+}
+.row > :nth-child(2n) .pf-cover { background-color:#35316c }
+.row > :nth-child(3n) .pf-cover { background-color:#0d4a45 }
+.pf-options button:not(:first-child)::before {
+    content:""; display:inline-block; width:.65rem; height:.65rem; margin-right:.45rem;
+    border-radius:50%; background:var(--pf-accent);
+}
+.pf-options button:nth-child(4n+3)::before { background:#15a694 }
+.pf-options button:nth-child(4n)::before { background:#9773dc }
+.pf-options button:nth-child(4n+1)::before { background:#da9230 }
+@media(min-width:992px) and (max-width:1199px) {
+    .pf-navbar .navbar-nav .nav-link { padding-inline:.46rem; font-size:.94rem }
+    .pf-navbar .navbar-brand { margin-right:.25rem }
+}

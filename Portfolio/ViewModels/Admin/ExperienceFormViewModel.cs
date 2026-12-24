@@ -55,7 +55,7 @@ public class ExperienceFormViewModel : IValidatableObject
     public string? CurrentLogoPath { get; set; }
 
     [MaxFileSize(3 * 1024 * 1024)]
-    [AllowedExtensions(".jpg", ".jpeg", ".png", ".webp", ".svg")]
+    [AllowedExtensions(".jpg", ".jpeg", ".png", ".webp")]
     [Display(Name = "Company logo")]
     public IFormFile? Logo { get; set; }
 

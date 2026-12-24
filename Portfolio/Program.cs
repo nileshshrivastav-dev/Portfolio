@@ -29,6 +29,9 @@ try
     builder.Services.AddPersistence(builder.Configuration);
     builder.Services.AddIdentityConfiguration();
     builder.Services.AddApplicationServices();
+    builder.Services.AddSingleton<Portfolio.Traffic>();
+    builder.Services.AddSingleton<Portfolio.VisitStore>();
+    builder.Services.AddHttpClient("festivals", client => client.Timeout = TimeSpan.FromSeconds(6));
 
     builder.Services.AddControllersWithViews(options =>
     {
@@ -72,11 +75,26 @@ try
             "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
     });
 
-    app.UseStaticFiles();
+    // Uploaded resumes are only served through the controller, which checks the
+    // visibility setting. Older uploaded SVGs remain displayable as images but
+    // are sandboxed if opened as a document.
+    app.UseWhen(context => !UploadPathHelper.IsPrivateDocument(context.Request.Path.Value), branch =>
+        branch.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = context =>
+            {
+                context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                if (context.File.Name.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Context.Response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+                }
+            }
+        }));
     app.UseRouting();
 
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseMiddleware<Portfolio.TrafficMiddleware>();
 
     app.MapControllerRoute(
         name: "areas",

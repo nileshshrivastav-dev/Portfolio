@@ -1,0 +1,87 @@
+@model Portfolio.Controllers.Publication
+@{
+    ViewData["Title"] = "Publishing";
+    var entries = (List<Portfolio.Controllers.Publication>)ViewData["Items"]!;
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4">Publishing</h1>
+    <a href="/insights" target="_blank" rel="noopener">View public page ↗</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form asp-area="Admin" asp-controller="Publishing" asp-action="Save" method="post" class="admin-card">
+            <h2 class="h5">@(Model.Id == Guid.Empty ? "New entry" : "Edit entry")</h2>
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            <label asp-for="Kind" class="form-label">Content type</label>
+            <select asp-for="Kind" class="form-select mb-3">
+                <option value="Article">Technical article</option>
+                <option value="NuGet">NuGet package</option>
+                <option value="LinkedIn">LinkedIn post</option>
+            </select>
+            <label asp-for="Title" class="form-label">Title or package ID</label>
+            <input asp-for="Title" class="form-control mb-3" maxlength="120" required />
+            <label asp-for="Summary" class="form-label">Summary for the public page and sharing</label>
+            <textarea asp-for="Summary" class="form-control mb-3" rows="3" maxlength="300" required></textarea>
+            <div id="external-link">
+                <label asp-for="Link" class="form-label">Public package or post URL</label>
+                <input asp-for="Link" type="url" class="form-control mb-3" />
+            </div>
+            <div id="article-text">
+                <label asp-for="Body" class="form-label">Article text · use ## for headings and triple backticks for code</label>
+                <textarea asp-for="Body" class="form-control mb-3" rows="12" maxlength="30000"></textarea>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Published" class="form-check-input" />
+                <label asp-for="Published" class="form-check-label">Publish on save · uncheck to keep private</label>
+            </div>
+            <button class="btn btn-primary">Save entry</button>
+            <a class="btn btn-link" href="/Admin/Publishing">New entry</a>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <aside class="admin-card mb-4 text-break">
+            <h2 class="h6 text-secondary">Social preview</h2>
+            <small>nileshshrivastav.somee.com</small>
+            <h3 id="preview-title" class="h5 mt-2"></h3>
+            <p id="preview-summary"></p>
+            <details id="preview-details"><summary>Article preview</summary><div id="preview-body" style="white-space:pre-wrap"></div></details>
+        </aside>
+        <div class="admin-card">
+            <h2 class="h5">All entries (@entries.Count)</h2>
+            @foreach (var item in entries)
+            {
+                <div class="py-3 border-bottom text-break">
+                    <small>@item.Kind · @(item.Published ? "Published" : "Draft")</small>
+                    <div class="fw-bold">@item.Title</div>
+                    <div class="d-flex gap-3 align-items-center">
+                        <a href="/Admin/Publishing?id=@item.Id">Edit</a>
+                        @if (item.Published && item.Kind == "Article") { <a href="/insights/@item.Id">Read</a> }
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Permanently remove this entry?')">
+                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            <a class="d-block mt-3" href="/Admin/Certifications">Manage certificates and verification URLs</a>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(() => {
+    const el = id => document.getElementById(id);
+    function update() {
+        const article = el('Kind').value === 'Article';
+        el('external-link').hidden = article;
+        el('Link').disabled = article;
+        el('article-text').hidden = el('preview-details').hidden = !article;
+        el('preview-title').textContent = el('Title').value || 'Your title';
+        el('preview-summary').textContent = el('Summary').value || 'Your summary';
+        el('preview-body').textContent = el('Body').value;
+    }
+    el('Kind').form.addEventListener('input', update);
+    update();
+})();
+</script>
+}

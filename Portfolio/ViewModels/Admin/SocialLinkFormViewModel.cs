@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Portfolio.Models.Entities;
+using Portfolio.Helpers.Validation;
 
 namespace Portfolio.ViewModels.Admin;
 
@@ -32,6 +33,7 @@ public class SocialLinkFormViewModel
 
     [Required(ErrorMessage = "Please enter the URL.")]
     [StringLength(300)]
+    [SocialUrl]
     [Display(Name = "URL", Prompt = "https://github.com/your-handle")]
     public string Url { get; set; } = string.Empty;
 

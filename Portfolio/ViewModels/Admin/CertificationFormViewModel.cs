@@ -39,7 +39,7 @@ public class CertificationFormViewModel : IValidatableObject
     public string? CurrentBadgePath { get; set; }
 
     [MaxFileSize(3 * 1024 * 1024)]
-    [AllowedExtensions(".jpg", ".jpeg", ".png", ".webp", ".svg")]
+    [AllowedExtensions(".jpg", ".jpeg", ".png", ".webp")]
     [Display(Name = "Badge image")]
     public IFormFile? Badge { get; set; }
 

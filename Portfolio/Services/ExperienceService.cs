@@ -41,7 +41,7 @@ public class ExperienceService : ContentServiceBase<Experience>, IExperienceServ
         return base.UpdateAsync(entity, cancellationToken);
     }
 
-    protected override Task OnDeletingAsync(Experience entity, CancellationToken cancellationToken)
+    protected override Task OnDeletedAsync(Experience entity, CancellationToken cancellationToken)
     {
         _fileService.Delete(entity.CompanyLogoPath);
         return Task.CompletedTask;

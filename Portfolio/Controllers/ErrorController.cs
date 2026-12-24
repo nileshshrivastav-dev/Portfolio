@@ -52,6 +52,13 @@ public class ErrorController : Controller
     [Route("{statusCode:int}")]
     public IActionResult StatusCodeHandler(int statusCode)
     {
+        if (statusCode is < 400 or > 599)
+        {
+            statusCode = StatusCodes.Status404NotFound;
+        }
+
+        Response.StatusCode = statusCode;
+
         var reExecute = HttpContext.Features.Get<IStatusCodeReExecuteFeature>();
 
         if (statusCode == StatusCodes.Status404NotFound && reExecute is not null)

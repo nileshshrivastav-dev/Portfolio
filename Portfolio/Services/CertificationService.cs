@@ -28,7 +28,7 @@ public class CertificationService : ContentServiceBase<Certification>, ICertific
     protected override Expression<Func<Certification, bool>> BuildSearchPredicate(string searchTerm) =>
         c => c.Name.Contains(searchTerm) || c.IssuingOrganization.Contains(searchTerm);
 
-    protected override Task OnDeletingAsync(Certification entity, CancellationToken cancellationToken)
+    protected override Task OnDeletedAsync(Certification entity, CancellationToken cancellationToken)
     {
         _fileService.Delete(entity.BadgeImagePath);
         return Task.CompletedTask;

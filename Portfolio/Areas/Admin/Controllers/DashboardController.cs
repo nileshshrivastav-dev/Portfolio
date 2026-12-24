@@ -3,6 +3,7 @@ using Portfolio.Services;
 
 namespace Portfolio.Areas.Admin.Controllers;
 
+[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 public class DashboardController : AdminControllerBase
 {
     private readonly IDashboardService _dashboardService;

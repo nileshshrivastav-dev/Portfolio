@@ -38,13 +38,14 @@ public class ContactMessageRepository : Repository<ContactMessage>, IContactMess
         {
             var term = searchTerm.Trim();
             query = query.Where(m =>
-                EF.Functions.Like(m.Name, $"%{term}%") ||
-                EF.Functions.Like(m.Email, $"%{term}%") ||
-                (m.Subject != null && EF.Functions.Like(m.Subject, $"%{term}%")) ||
-                EF.Functions.Like(m.Message, $"%{term}%"));
+                m.Name.Contains(term) ||
+                m.Email.Contains(term) ||
+                (m.Subject != null && m.Subject.Contains(term)) ||
+                m.Message.Contains(term));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
+        pageNumber = Pagination.ClampPage(pageNumber, pageSize, totalCount);
 
         var items = await query
             .OrderByDescending(m => m.CreatedAtUtc)

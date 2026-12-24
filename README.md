@@ -136,6 +136,7 @@ git clone <your-repo-url>
 cd Portfolio
 
 dotnet restore
+dotnet user-secrets set "AdminUser:Password" "<a-strong-password>" --project Portfolio
 dotnet ef database update --project Portfolio
 dotnet run --project Portfolio
 ```
@@ -156,11 +157,10 @@ Then open <https://localhost:7125> (or <http://localhost:5259>).
 ```jsonc
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=.;Database=PortfolioDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True"
+    "DefaultConnection": ""
   },
   "AdminUser": {
     "Email": "admin@portfolio.local",
-    "Password": "Admin@123456",
     "FullName": "Portfolio Admin"
   }
 }
@@ -173,7 +173,9 @@ Then open <https://localhost:7125> (or <http://localhost:5259>).
 | `Serilog:*` | Sinks, levels and output templates |
 | `AllowedHosts` | Host filtering |
 
-**Never commit real credentials.** Use user secrets locally and environment variables or Key Vault
+**Never commit real credentials.** Set the SQL connection string and a unique initial admin password
+before deploying a fresh installation. Development defaults to Windows LocalDB; override that connection
+string for other SQL Server instances. Use user secrets locally and environment variables or Key Vault
 in production:
 
 ```bash
@@ -237,7 +239,8 @@ plus `Profiles`, `SiteSettings`, `SkillCategories`, `Skills`, `Experiences`, `Ed
 
 ## Seeded data and first login
 
-`DbSeeder` runs on every start-up and is idempotent — it only inserts what is missing:
+`DbSeeder` ensures the admin role, account and site settings on startup. Demo data is inserted only
+when creating the initial profile, so intentionally emptied sections are not repopulated:
 
 1. The `Admin` role.
 2. The owner account from the `AdminUser` configuration section.
@@ -250,10 +253,11 @@ Sign in at `/account/login`:
 | Field | Default |
 | --- | --- |
 | Email | `admin@portfolio.local` |
-| Password | `Admin@123456` |
+| Password | The value you configured through user secrets or `AdminUser__Password` |
 
-> **Change this password immediately after the first sign-in** (`/account/change-password`), and
-> set a different value via user secrets or environment variables before deploying anywhere public.
+> Existing accounts keep their passwords when configuration changes. If you used the old default
+> password, change it immediately at `/account/change-password`. Rotate any SQL credentials that
+> were previously committed, and configure the replacement connection string in the deployment environment.
 
 ---
 
@@ -316,7 +320,9 @@ All URLs are lower-cased by convention (`LowercaseUrls = true`).
   skills grouped by category, projects and certifications.
 
 `/resume/preview` always renders the generated PDF, so the layout can be checked without
-downloading. Both routes return `404` when **Settings → Enable resume download** is turned off.
+downloading. Both routes return `404` for anonymous visitors when **Settings → Enable resume download**
+is turned off. Administrators can still download or preview through the Profile screen. Direct static-file
+links to uploaded resumes are blocked.
 
 QuestPDF is used under its Community licence, set in `Program.cs`. Review
 <https://www.questpdf.com/license.html> to confirm you qualify.
@@ -351,10 +357,11 @@ Exclude `Logs/` from source control and make sure the application-pool identity 
 - **Antiforgery** — `AutoValidateAntiforgeryTokenAttribute` is registered globally, so every
   non-GET request is validated whether or not the action opts in.
 - **Upload validation** — server-side checks on extension, size (3 MB images / 8 MB documents)
-  **and magic-byte signature**, so a renamed executable cannot be stored in a web-served folder.
+  and signature checks, including WEBP and DOCX container structure; active SVG uploads are rejected.
+  Signature validation is not a substitute for full content scanning.
   Stored names are GUIDs, never the client-supplied name, and the destination folder comes from an
   allow-list rather than the request. Path resolution is contained inside `wwwroot/uploads` to
-  block traversal.
+  block traversal. Files belonging to resumes are only served by the resume controller.
 - **Contact form** — required-field validation, email format, length limits, and an invisible
   honeypot field; submissions that fill it are logged and discarded while showing the normal
   success message.
@@ -538,3 +545,13 @@ Portfolio.sln
 
 Released for personal portfolio use. QuestPDF is used under its Community licence — review
 <https://www.questpdf.com/license.html> for the terms that apply to you.
+
+## Regression tests
+
+Run the NUnit regression suite without a SQL Server instance:
+
+```bash
+dotnet test Portfolio.Tests/Portfolio.Tests.csproj --configuration Release
+```
+
+Pull requests run the same suite in GitHub Actions without deploying the application.

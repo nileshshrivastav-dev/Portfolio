@@ -1,0 +1,100 @@
+name: Portfolio PR checks
+
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.x'
+      - name: Build and run regression tests
+        run: dotnet test Portfolio.Tests/Portfolio.Tests.csproj --configuration Release
+      - name: Build local DB-IP country lookup (CC BY 4.0)
+        run: |
+          mkdir -p "$RUNNER_TEMP/publish/App_Data"
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts --silent @ip-location-db/dbip-country > country-package.txt
+          tar -xzf "$(tail -1 country-package.txt)" package/dbip-country-ipv4.csv package/dbip-country-ipv6.csv
+          python3 - <<'PY'
+          import csv, ipaddress, re
+          with open('publish/App_Data/country.bin', 'wb') as out:
+              for version in (4, 6):
+                  last = -1
+                  with open(f'package/dbip-country-ipv{version}.csv') as data:
+                      for start, end, cc in csv.reader(data):
+                          lo, hi = ipaddress.ip_address(start), ipaddress.ip_address(end)
+                          assert lo.version == hi.version == version and last < int(lo) <= int(hi)
+                          assert re.fullmatch('[A-Z]{2}', cc)
+                          out.write(bytes([version]) + lo.packed.rjust(16,b'\0') + hi.packed.rjust(16,b'\0') + cc.encode('ascii'))
+                          last = int(hi)
+                  assert last > 0
+          PY
+      - name: Build compact India city lookup (DB-IP Lite, CC BY 4.0)
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts --silent @ip-location-db/dbip-city > city-package.txt
+          archive=$(tail -1 city-package.txt)
+          tar -tzf "$archive" | head -30 || true
+          for version in 4 6; do
+              file="dbip-city-ipv$version.csv"
+              if tar -tzf "$archive" | grep -Fx "package/$file.gz"; then
+                  tar -xOzf "$archive" "package/$file.gz" | gzip -dc > "package/$file"
+              else
+                  tar -xzf "$archive" "package/$file"
+              fi
+          done
+          python3 - <<'PY'
+          import csv, ipaddress, struct
+          # DB-IP packages have shipped with different city and state column orders.
+          # Identify the locality field using known city names before publishing.
+          from collections import Counter
+          hits = Counter()
+          with open('package/dbip-city-ipv4.csv') as data:
+              for row in csv.reader(data):
+                  if row[2] == 'IN':
+                      for i, value in enumerate(row[3:7], start=3):
+                          if value in {'Mumbai','Pune','Bengaluru','Bangalore','Jaipur','Kolkata','Chennai','Hyderabad'}:
+                              hits[i] += 1
+                  if sum(hits.values()) >= 100:
+                      break
+          city_column, matches = hits.most_common(1)[0]
+          assert matches >= 10
+          cities = {}
+          with open('publish/App_Data/cities.bin','wb') as out:
+              for version in (4, 6):
+                  last = -1
+                  with open(f'package/dbip-city-ipv{version}.csv') as data:
+                      for row in csv.reader(data):
+                          start, end, cc, city = row[0], row[1], row[2], row[city_column]
+                          if cc != 'IN' or not city.strip():
+                              continue
+                          lo, hi = ipaddress.ip_address(start), ipaddress.ip_address(end)
+                          assert lo.version == hi.version == version and last < int(lo) <= int(hi)
+                          key = cities.setdefault(city.strip(), len(cities))
+                          out.write(bytes([version]) + lo.packed.rjust(16,b'\0') + hi.packed.rjust(16,b'\0') + struct.pack('>I', key))
+                          last = int(hi)
+                  assert last > 0
+          assert len(cities) > 100
+          with open('publish/App_Data/cities.txt','w',encoding='utf-8') as names:
+              names.write('\n'.join(cities))
+          print('Indexed cities:', len(cities), list(cities)[:4])
+          PY
+      - name: Package IIS application update
+        run: |
+          dotnet publish Portfolio/Portfolio.csproj -c Release -r win-x64 --self-contained false -o "$RUNNER_TEMP/publish"
+          cd "$RUNNER_TEMP/publish"
+          zip "$GITHUB_WORKSPACE/portfolio-update.zip" Portfolio.dll Portfolio.pdb wwwroot/js/site.js App_Data/country.bin App_Data/cities.bin App_Data/cities.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-update
+          path: portfolio-update.zip
+          retention-days: 3

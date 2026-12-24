@@ -130,7 +130,7 @@
                     <div class="alert alert-info py-2 small">
                         <i class="bi bi-file-earmark-text me-1"></i>
                         An uploaded resume is in use.
-                        <a href="@Model.CurrentResumePath" target="_blank" rel="noopener">Open</a>
+                        <a asp-area="" asp-controller="Resume" asp-action="Download" target="_blank" rel="noopener">Download</a>
                     </div>
                 }
                 else

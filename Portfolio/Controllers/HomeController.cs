@@ -54,7 +54,7 @@ public class HomeController : Controller
             FeaturedProjects = await _portfolioService.GetFeaturedProjectsAsync(FeaturedProjectCount, cancellationToken),
             CurrentRole = (await _portfolioService.GetExperiencesAsync(cancellationToken))
                           .FirstOrDefault(e => e.IsCurrent),
-            TotalProjects = await _projectService.CountAsync(cancellationToken),
+            TotalProjects = await _projectService.CountPublishedAsync(cancellationToken),
             TotalSkills = await _skillService.CountAsync(cancellationToken),
             ResumeDownloadEnabled = settings.EnableResumeDownload
         };
@@ -144,6 +144,24 @@ public class HomeController : Controller
             _logger.LogInformation("Discarded a contact submission that filled the honeypot field.");
             TempData["Success"] = "Thank you — your message has been sent.";
             return RedirectToAction(nameof(Contact));
+        }
+
+        var proposed = Request.Form["interviewAt"].ToString();
+        if (!string.IsNullOrWhiteSpace(proposed))
+        {
+            ViewData["InterviewAt"] = proposed;
+            await PopulateContactAsync(model, cancellationToken);
+            if (model.Profile?.AvailableForHire != true ||
+                !DateTime.TryParseExact(proposed, "yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var start) || start <= DateTime.UtcNow.AddMinutes(330))
+                ModelState.AddModelError("interviewAt", "Choose a future time in IST while available for interviews.");
+            else
+            {
+                var prefix = $"Interview request · {start:dd MMM yyyy HH:mm} IST";
+                model.Subject = string.IsNullOrWhiteSpace(model.Subject) ? prefix : $"{prefix} · {model.Subject}";
+                if (model.Subject.Length > 200)
+                    ModelState.AddModelError(nameof(model.Subject), "Please shorten the subject to include the interview time.");
+            }
         }
 
         if (!ModelState.IsValid)

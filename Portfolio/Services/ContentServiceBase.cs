@@ -33,8 +33,8 @@ public abstract class ContentServiceBase<TEntity> : IContentService<TEntity>
     /// </summary>
     protected virtual Expression<Func<TEntity, bool>>? BuildSearchPredicate(string searchTerm) => null;
 
-    /// <summary>Runs inside DeleteAsync, before the row goes, e.g. to remove an uploaded image.</summary>
-    protected virtual Task OnDeletingAsync(TEntity entity, CancellationToken cancellationToken) =>
+    /// <summary>Runs inside DeleteAsync, after the row is committed, e.g. to remove an uploaded image.</summary>
+    protected virtual Task OnDeletedAsync(TEntity entity, CancellationToken cancellationToken) =>
         Task.CompletedTask;
 
     public virtual Task<PagedResult<TEntity>> GetPagedAsync(
@@ -91,10 +91,10 @@ public abstract class ContentServiceBase<TEntity> : IContentService<TEntity>
             return false;
         }
 
-        await OnDeletingAsync(entity, cancellationToken);
-
         Repository.Remove(entity);
         await UnitOfWork.SaveChangesAsync(cancellationToken);
+
+        await OnDeletedAsync(entity, cancellationToken);
 
         Logger.LogInformation("Deleted {EntityType} {EntityId}.", typeof(TEntity).Name, id);
         return true;
@@ -108,7 +108,7 @@ public abstract class ContentServiceBase<TEntity> : IContentService<TEntity>
         // duplicate or gapped order values however the data got there.
         var ordered = await Repository.QueryTracked()
             .OrderBy(e => e.DisplayOrder)
-            .ThenBy(e => e.Id)
+            .ThenByDescending(e => e.Id)
             .ToListAsync(cancellationToken);
 
         var index = ordered.FindIndex(e => e.Id == id);
