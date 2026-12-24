@@ -54,12 +54,27 @@ jobs:
           done
           python3 - <<'PY'
           import csv, ipaddress, struct
+          # DB-IP packages have shipped with different city and state column orders.
+          # Identify the locality field using known city names before publishing.
+          from collections import Counter
+          hits = Counter()
+          with open('package/dbip-city-ipv4.csv') as data:
+              for row in csv.reader(data):
+                  if row[2] == 'IN':
+                      for i, value in enumerate(row[3:7], start=3):
+                          if value in {'Mumbai','Pune','Bengaluru','Bangalore','Jaipur','Kolkata','Chennai','Hyderabad'}:
+                              hits[i] += 1
+                  if sum(hits.values()) >= 100:
+                      break
+          city_column, matches = hits.most_common(1)[0]
+          assert matches >= 10
           cities = {}
           with open('publish/App_Data/cities.bin','wb') as out:
               for version in (4, 6):
                   last = -1
                   with open(f'package/dbip-city-ipv{version}.csv') as data:
-                      for start, end, cc, city, *_ in csv.reader(data):
+                      for row in csv.reader(data):
+                          start, end, cc, city = row[0], row[1], row[2], row[city_column]
                           if cc != 'IN' or not city.strip():
                               continue
                           lo, hi = ipaddress.ip_address(start), ipaddress.ip_address(end)
@@ -68,6 +83,7 @@ jobs:
                           out.write(bytes([version]) + lo.packed.rjust(16,b'\0') + hi.packed.rjust(16,b'\0') + struct.pack('>I', key))
                           last = int(hi)
                   assert last > 0
+          assert len(cities) > 100
           with open('publish/App_Data/cities.txt','w',encoding='utf-8') as names:
               names.write('\n'.join(cities))
           print('Indexed cities:', len(cities), list(cities)[:4])
