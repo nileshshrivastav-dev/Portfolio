@@ -681,3 +681,44 @@
         if (tech) tech.querySelector('h2').textContent = 'Project at a glance';
     }
 })();
+
+// Keep click-to-chat in the current browsing context, including embedded browsers
+// that discard new windows. Give visitors a fallback without reading the clipboard.
+(function enhanceWhatsApp() {
+    const link = document.querySelector('#recruiters a[href^="https://wa.me/"]');
+    if (!link) return;
+    const number = new URL(link.href).pathname.slice(1);
+    if (!/^[1-9][0-9]{9,14}$/.test(number)) return;
+
+    // Always pass an international recipient and an editable, unsent message.
+    const chat = new URL('https://api.whatsapp.com/send');
+    chat.searchParams.set('phone', number);
+    chat.searchParams.set('text', 'Hi, I saw your portfolio and would like to connect.');
+    link.href = chat.href;
+    link.removeAttribute('target');
+    link.setAttribute('aria-label', 'Open WhatsApp chat');
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'btn btn-outline-secondary';
+    copy.textContent = 'Copy number';
+    const hint = document.createElement('div');
+    hint.className = 'small mt-2 text-secondary';
+    hint.setAttribute('role', 'status');
+    link.after(copy);
+    link.parentElement.after(hint);
+    const international = '+' + number;
+    copy.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(international);
+            hint.textContent = 'Copied ' + international + '. Paste it into WhatsApp → New chat.';
+        } catch {
+            hint.textContent = 'Select and copy this WhatsApp number: ' + international;
+            const range = document.createRange();
+            range.selectNodeContents(hint);
+            range.setStart(hint.firstChild, hint.textContent.length - international.length);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+    });
+})();
