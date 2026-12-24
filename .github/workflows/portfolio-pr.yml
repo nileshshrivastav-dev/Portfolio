@@ -42,7 +42,16 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           npm pack --ignore-scripts --silent @ip-location-db/dbip-city > city-package.txt
-          tar -xzf "$(tail -1 city-package.txt)" package/dbip-city-ipv4.csv package/dbip-city-ipv6.csv
+          archive=$(tail -1 city-package.txt)
+          tar -tzf "$archive" | head -30 || true
+          for version in 4 6; do
+              file="dbip-city-ipv$version.csv"
+              if tar -tzf "$archive" | grep -Fx "package/$file.gz"; then
+                  tar -xOzf "$archive" "package/$file.gz" | gzip -dc > "package/$file"
+              else
+                  tar -xzf "$archive" "package/$file"
+              fi
+          done
           python3 - <<'PY'
           import csv, ipaddress, struct
           cities = {}
