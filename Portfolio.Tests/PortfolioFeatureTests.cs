@@ -90,4 +90,22 @@ public class PortfolioFeatureTests
         Assert.That(policy.Policy, Is.EqualTo(Portfolio.Helpers.AuthorizationPolicies.AdminOnly));
         Assert.That(method.IsDefined(typeof(Microsoft.AspNetCore.Mvc.ValidateAntiForgeryTokenAttribute), true), Is.True);
     }
+
+    [TestCase("Chrome/127 Safari/537 Edg/127", "Edge")]
+    [TestCase("Chrome/120 Safari/537", "Chrome")]
+    [TestCase("FxiOS/7 Safari/601", "Firefox")]
+    [TestCase("", "Unknown")]
+    public void BrowserFamily(string agent, string expected) =>
+        Assert.That(VisitStore.BrowserName(agent), Is.EqualTo(expected));
+
+    [Test]
+    public void AudienceUsesInactivityAndDeviceGroups()
+    {
+        var now = DateTimeOffset.UtcNow;
+        VisitDetails At(int minutes, string device = "PC") =>
+            new(Guid.NewGuid(), now.AddMinutes(-minutes), "192.0.2.1", device, null);
+        Assert.That(VisitStore.Audience(new[] { At(30), At(0), At(42), At(7, "Phone") }, now),
+            Is.EqualTo((1, 2, 1)));
+        Assert.That(VisitStore.Audience(new[] { At(0), At(20), At(40) }, now), Is.EqualTo((1, 1, 0)));
+    }
 }
