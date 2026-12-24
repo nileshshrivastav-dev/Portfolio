@@ -87,11 +87,20 @@
 
 @inject Portfolio.VisitStore Visits
 @{
+    const int visitPageSize = 10;
     List<Portfolio.VisitDetails>? shared = null;
     try { shared = (await Visits.AccessAsync()).Rows; }
     catch (Exception) { /* Keep the rest of the dashboard available on storage failures. */ }
+
+    var visitCount = shared?.Count ?? 0;
+    var visitPages = Math.Max(1, (visitCount + visitPageSize - 1) / visitPageSize);
+    int.TryParse(Context.Request.Query["visitPage"].ToString(), out var requestedPage);
+    var visitPage = Math.Clamp(requestedPage, 1, visitPages);
+    var visitOffset = (visitPage - 1) * visitPageSize;
+    var firstLink = Math.Clamp(visitPage - 1, 1, Math.Max(1, visitPages - 2));
+    string VisitLink(int number) => $"?visitPage={number}#recent-visits";
 }
-<section class="card border-0 shadow-sm mb-4" aria-label="Recent visits">
+<section id="recent-visits" class="card border-0 shadow-sm mb-4" aria-label="Recent visits">
     <div class="card-body p-4">
         <h2 class="h5">Recent visits</h2>
         <p class="small text-secondary">Last 7 days · IST · Up to 200 records. Repeat views of a section from the same IP and device type are grouped for one minute.
@@ -111,7 +120,7 @@
                 <table class="table small align-middle">
                     <thead><tr><th>Time</th><th>Section</th><th>Network country</th><th>Device</th><th>IP address</th><th>Action</th></tr></thead>
                     <tbody>
-                    @foreach (var visit in shared)
+                    @foreach (var visit in shared.Skip(visitOffset).Take(visitPageSize))
                     {
                         <tr>
                             <td class="text-nowrap">@visit.At.ToOffset(TimeSpan.FromMinutes(330)).ToString("dd MMM HH:mm")</td>
@@ -122,6 +131,7 @@
                             <td>
                                 <form method="post" action="/visit-details/remove/@visit.Id" onsubmit="return confirm('Remove this visit?')">
                                     @Html.AntiForgeryToken()
+                                    <input type="hidden" name="visitPage" value="@visitPage" />
                                     <button class="btn btn-sm btn-outline-danger">Remove</button>
                                 </form>
                             </td>
@@ -129,6 +139,33 @@
                     }
                     </tbody>
                 </table>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small text-secondary">
+                    Showing @(visitOffset + 1)–@Math.Min(visitOffset + visitPageSize, visitCount) of @visitCount visits
+                </span>
+                @if (visitPages > 1)
+                {
+                    <nav aria-label="Recent visits pages">
+                        <ul class="pagination pagination-sm mb-0 flex-wrap">
+                            <li class="page-item @(visitPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="@(visitPage > 1 ? VisitLink(visitPage - 1) : null)"
+                                   aria-disabled="@(visitPage == 1 ? "true" : "false")">Previous</a>
+                            </li>
+                            @for (var number = firstLink; number <= Math.Min(firstLink + 2, visitPages); number++)
+                            {
+                                <li class="page-item @(number == visitPage ? "active" : "")">
+                                    <a class="page-link" href="@VisitLink(number)" aria-label="Page @number"
+                                       aria-current="@(number == visitPage ? "page" : null)">@number</a>
+                                </li>
+                            }
+                            <li class="page-item @(visitPage == visitPages ? "disabled" : "")">
+                                <a class="page-link" href="@(visitPage < visitPages ? VisitLink(visitPage + 1) : null)"
+                                   aria-disabled="@(visitPage == visitPages ? "true" : "false")">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
             </div>
         }
     </div>
