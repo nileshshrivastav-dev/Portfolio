@@ -6,6 +6,12 @@
     var pageTitle = ViewData["Title"] as string;
     var metaDescription = ViewData["MetaDescription"] as string ?? profile?.MetaDescription;
     var brand = profile?.FullName ?? settings.SiteTitle;
+    const string siteOrigin = "https://nileshshrivastav.somee.com";
+    var canonical = siteOrigin + Context.Request.Path.ToUriComponent();
+    var socialImage = profile?.ProfileImagePath is { } photo && Url.IsLocalUrl(photo)
+        ? siteOrigin + Url.Content(photo) : null;
+    var socialTitle = string.IsNullOrWhiteSpace(pageTitle) ? settings.SiteTitle : $"{pageTitle} · {brand}";
+    if (string.IsNullOrWhiteSpace(metaDescription)) metaDescription = profile?.ShortIntro ?? socialTitle;
 }
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
@@ -23,9 +29,21 @@
         <meta name="keywords" content="@settings.MetaKeywords" />
     }
     <meta name="author" content="@brand" />
-    <meta property="og:title" content="@(pageTitle ?? settings.SiteTitle)" />
+    <link rel="canonical" href="@canonical" />
+    <meta property="og:title" content="@socialTitle" />
+    <meta property="og:site_name" content="@brand" />
+    <meta property="og:url" content="@canonical" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="@socialTitle" />
+    <meta name="twitter:description" content="@metaDescription" />
+    @if (socialImage != null)
+    {
+        <meta property="og:image" content="@socialImage" />
+        <meta property="og:image:alt" content="@brand" />
+        <meta name="twitter:image" content="@socialImage" />
+    }
     <meta property="og:description" content="@metaDescription" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="@(ViewData["IsArticle"] is true ? "article" : "website")" />
 
     <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -70,6 +88,9 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Projects" asp-action="Index">Projects</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/insights">Insights</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Home" asp-action="Contact">Contact</a>
