@@ -84,7 +84,7 @@
                     observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+        }, { threshold: 0.01, rootMargin: '0px 0px -40px 0px' });
 
         targets.forEach(function (target) {
             target.classList.add('pf-reveal');
@@ -235,7 +235,7 @@
 
     const theme = document.createElement('style');
     theme.textContent = `
-        .pf-hero.pf-festive {background:radial-gradient(ellipse at 86% 0,var(--season),transparent 62%),white}
+        .pf-hero.pf-festive {background:radial-gradient(ellipse at 86% 0,var(--season),transparent 62%),var(--pf-surface)}
         .pf-season {position:relative;overflow:hidden;isolation:isolate}
         .pf-season::after {content:attr(data-pattern);position:absolute;right:6%;top:8%;font-size:2.3rem;
             letter-spacing:.45em;opacity:.15;z-index:-1;pointer-events:none}
@@ -349,7 +349,7 @@
         return result.json();
     }
     const [repos, activity] = await Promise.allSettled([
-        get('repos?sort=pushed&per_page=12'), get('events/public?per_page=30')
+        get('repos?sort=pushed&per_page=12'), get('events/public?per_page=100')
     ]);
     const rows = repos.value?.filter(r => !r.fork && !r.archived).slice(0, 3) || [];
     description.textContent = rows.length ? 'Recently updated repositories' : 'Explore my public work on GitHub.';
@@ -358,6 +358,43 @@
         const verbs = { PushEvent: 'Pushed to', PullRequestEvent: 'Pull request activity in', PullRequestReviewEvent: 'Reviewed code in' };
         description.textContent = verbs[event.type] + ' ' + event.repo.name + ' · ' +
             new Date(event.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+    // GitHub's public event feed is a sample, distinct from the profile contribution calendar.
+    const graph = document.createElement('div');
+    graph.className = 'pf-activity';
+    graph.innerHTML = '<div class="d-flex flex-wrap gap-2 justify-content-between"><strong>Public contributions</strong><a>Full GitHub calendar ↗</a></div><p class="small text-secondary my-2" aria-live="polite"></p>';
+    graph.querySelector('a').href = profile + '#js-contribution-activity';
+    description.before(graph);
+    const note = graph.querySelector('p');
+    if (Array.isArray(activity.value)) {
+        const events = activity.value.filter(e => ['PushEvent', 'PullRequestEvent', 'PullRequestReviewEvent', 'IssuesEvent'].includes(e.type));
+        const days = Array.from({length:28}, (_, i) => new Date(Date.now() - (27-i)*86400000).toISOString().slice(0,10));
+        const counts = days.map(day => events.filter(e => e.created_at.startsWith(day)).length);
+        const total = counts.reduce((a,b) => a+b,0);
+        const caption = total + ' public events in the last 28 days · latest 100 events sampled (UTC)';
+        note.textContent = caption;
+        const strip = document.createElement('div');
+        strip.className = 'pf-days';
+        const peak = Math.max(1,...counts);
+        days.forEach((day,i) => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.title = day + ' · ' + counts[i] + ' events';
+            tile.setAttribute('aria-label',tile.title);
+            tile.style.setProperty('--level', counts[i] ? (30+70*counts[i]/peak)+'%' : '0%');
+            tile.onclick = () => {
+                const active = strip.querySelector('[aria-pressed=true]');
+                active?.setAttribute('aria-pressed','false');
+                if (active === tile) { note.textContent = caption; return; }
+                tile.setAttribute('aria-pressed','true');
+                const names = events.filter(e => e.created_at.startsWith(day)).map(e => e.repo.name);
+                note.textContent = tile.title + (names.length ? ' · ' + [...new Set(names)].join(', ') : ' in this sample');
+            };
+            strip.append(tile);
+        });
+        graph.append(strip);
+    } else {
+        note.textContent = 'Public activity is unavailable. Open GitHub for the full calendar.';
     }
     for (const repo of rows) {
         const cell = document.createElement('div');
@@ -413,14 +450,14 @@
     const dialog = document.createElement('dialog');
     dialog.setAttribute('aria-label', 'Portfolio assistant');
     dialog.className = 'border-0 rounded-4 shadow p-0';
-    dialog.style.cssText = 'width:min(400px,94vw);margin:auto 3vw 3vh auto;color:#14243b;max-height:90dvh';
+    dialog.style.cssText = 'width:min(400px,94vw);margin:auto 3vw 3vh auto;color:var(--pf-ink);background:var(--pf-surface);max-height:90dvh';
     dialog.innerHTML = `<div class="d-flex flex-column" style="height:min(510px,86dvh)">
         <div class="d-flex align-items-center text-white p-3" style="background:#152e54">
             <div class="flex-grow-1"><strong>Portfolio assistant</strong>
             <div class="small">Questions stay in your browser</div></div>
             <button class="btn-close btn-close-white" aria-label="Close chat"></button>
         </div>
-        <div class="p-3 overflow-auto flex-grow-1 bg-light" role="log" aria-live="polite"></div>
+        <div class="p-3 overflow-auto flex-grow-1 bg-body-tertiary" role="log" aria-live="polite"></div>
         <div class="px-3 pt-2 d-flex flex-wrap gap-1"></div>
         <form class="d-flex p-3 gap-2">
             <input class="form-control" aria-label="Your question" placeholder="Ask about skills or projects…" maxlength="250" autocomplete="off" required>
@@ -433,7 +470,7 @@
     const shortcuts = form.previousElementSibling;
     function bubble(text, href, label, mine = false) {
         const box = document.createElement('div');
-        box.className = 'rounded-3 small p-3 mb-2 text-break ' + (mine ? 'bg-primary text-white ms-5' : 'bg-white border me-3');
+        box.className = 'rounded-3 small p-3 mb-2 text-break ' + (mine ? 'bg-primary text-white ms-5' : 'bg-body border me-3');
         box.style.whiteSpace = 'pre-line';
         box.textContent = text;
         if (href) {
@@ -498,4 +535,149 @@
     dialog.querySelector('.btn-close').onclick = () => dialog.close();
     form.onsubmit = event => { event.preventDefault(); ask(input.value.trim()); };
     bubble('Hi! I can help you explore Nilesh’s portfolio. What would you like to know?');
+})();
+
+// Public pages only. Keep every admin-authored value in the server-rendered markup.
+(function enhancePortfolio() {
+    const nav = document.querySelector('.pf-navbar .navbar-toggler');
+    if (!nav) return;
+    function element(tag, className, label) {
+        const node = document.createElement(tag);
+        node.className = className;
+        if (label) node.textContent = label;
+        return node;
+    }
+
+    const theme = element('button', 'pf-theme');
+    theme.type = 'button';
+    nav.before(theme);
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    let saved;
+    try { saved = localStorage.getItem('pf-theme'); } catch { /* Private browsing */ }
+    function paint() {
+        const dark = saved === 'dark' || (saved !== 'light' && system.matches);
+        document.documentElement.dataset.bsTheme = dark ? 'dark' : 'light';
+        theme.textContent = dark ? '☀' : '☾';
+        theme.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        theme.setAttribute('aria-label', theme.title);
+    }
+    paint();
+    system.addEventListener?.('change', paint);
+    theme.onclick = () => {
+        saved = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark';
+        paint();
+        try { localStorage.setItem('pf-theme', saved); } catch { /* Session only */ }
+    };
+
+    // One selector per group. Keep the original order and values for screen readers.
+    function selector(parent, labels, apply) {
+        const bar = element('div', 'pf-options');
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'Filter ' + document.querySelector('h1').textContent.trim());
+        labels.forEach((label, i) => {
+            const button = element('button', '', label);
+            button.type = 'button';
+            button.setAttribute('aria-pressed', String(i === 0));
+            button.onclick = () => {
+                for (const other of bar.children) other.setAttribute('aria-pressed', String(other === button));
+                apply(i);
+            };
+            bar.append(button);
+        });
+        parent.before(bar);
+    }
+
+    const cards = [...document.querySelectorAll('.pf-skill-card')];
+    if (cards.length) {
+        const grid = cards[0].closest('.row');
+        const labels = cards.map(card => card.querySelector('h2').textContent.trim());
+        const groups = cards.map(card => [...card.querySelectorAll('.pf-skill-row')]);
+        const total = groups.flat().length;
+        if (grid && total) {
+            const chart = element('div', 'pf-distribution');
+            chart.setAttribute('aria-hidden', 'true');
+            groups.forEach((rows, i) => {
+                const part = element('span', '');
+                part.style.flex = rows.length;
+                part.title = labels[i] + ' · ' + rows.length;
+                chart.append(part);
+            });
+            grid.before(chart);
+            selector(grid, ['All skills (' + total + ')', ...labels], index => {
+                cards.forEach((card, i) => {
+                    card.parentElement.hidden = index !== 0 && i !== index - 1;
+                    card.parentElement.classList.toggle('col-lg-6', index === 0);
+                    chart.children[i].style.opacity = index && i !== index - 1 ? '.18' : '1';
+                });
+            });
+            for (const row of groups.flat()) {
+                const score = row.querySelector('[aria-valuenow]')?.getAttribute('aria-valuenow');
+                if (score) row.querySelector('.text-secondary').append(element('b', 'text-accent', ' · ' + score + '%'));
+            }
+        }
+    }
+
+    const timeline = document.querySelector('.pf-timeline .text-lg-end .fw-medium')?.closest('.pf-timeline');
+    const jobs = [...(timeline?.querySelectorAll('.pf-timeline-content') || [])];
+    if (jobs.length) {
+        const rail = element('div', 'pf-roles');
+        jobs.forEach((job, i) => {
+            const title = job.querySelector('h3').textContent.trim();
+            const date = job.querySelector('.text-lg-end .fw-medium')?.textContent.trim();
+            const parts = [...job.children].slice(1);
+            const details = element('details', 'pf-role');
+            if (parts.length) {
+                details.open = i === 0 || !!job.querySelector('.pf-badge-current');
+                details.append(element('summary', '', 'Role highlights'), ...parts);
+                job.append(details);
+            }
+            const button = element('button', '');
+            button.type = 'button';
+            button.append(element('small', '', date), element('strong', '', title),
+                element('span', '', job.querySelector('.text-accent')?.textContent.trim()));
+            button.onclick = () => {
+                details.open = true;
+                job.tabIndex = -1;
+                job.focus({preventScroll:true});
+                job.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+            };
+            rail.append(button);
+        });
+        timeline.before(rail);
+    }
+
+    // Give projects without an uploaded screenshot their own typographic cover.
+    document.querySelectorAll('.pf-project-thumb img[src$="project-placeholder.svg"]').forEach(img => {
+        const title = img.alt.split('(')[0].trim();
+        const words = title.split(/\s+/);
+        const mark = words.length > 1 ? words.map(w => w[0]).join('').slice(0,4) : title.slice(0,4);
+        const cover = element('span', 'pf-cover', mark.toUpperCase());
+        cover.setAttribute('aria-hidden','true');
+        img.replaceWith(cover);
+    });
+    document.querySelectorAll('.pf-project-card .mt-auto a:first-child').forEach(a => {
+        a.textContent = 'View case study →';
+    });
+    const image = document.querySelector('.pf-project-hero');
+    if (image) {
+        if (image.src.endsWith('project-placeholder.svg')) image.hidden = true;
+        document.querySelector('.pf-page-title').before(element('div', 'pf-kicker', 'Project case study'));
+        const story = image.parentElement.querySelector('.pf-prose');
+        const intro = document.querySelector('.pf-page-subtitle').textContent.trim();
+        const points = [...(story?.querySelectorAll('p') || [])].filter(p => p.textContent.trim() !== intro);
+        if (points.length) {
+            const list = element('ol', 'pf-case');
+            for (const p of points) {
+                const item = element('li', '');
+                item.append(p);
+                list.append(item);
+            }
+            story.replaceChildren(element('h2', 'h4 mb-4', 'Implementation'), list);
+        } else if (intro) {
+            const summary = story || image.nextElementSibling;
+            if (summary?.textContent.trim() === intro) summary.hidden = true;
+        }
+        const tech = image.closest('.row').querySelector('.pf-side-card');
+        if (tech) tech.querySelector('h2').textContent = 'Project at a glance';
+    }
 })();
