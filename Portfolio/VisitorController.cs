@@ -8,19 +8,22 @@ using Portfolio.Helpers;
 namespace Portfolio;
 
 public sealed record VisitDetails(Guid Id, DateTimeOffset At, string Ip, string Device,
-    string? Model, string? Page = null);
+    string? Model, string? Page = null, string? Browser = null);
 
 public static class CountryIndex
 {
     // Sorted records: one family byte, two 16-byte network-order bounds, two ASCII letters.
-    public static string? Lookup(Stream index, IPAddress ip)
+    public static string? Lookup(Stream index, IPAddress ip) => Find(index, ip, false);
+    public static string? CityKey(Stream index, IPAddress ip) => Find(index, ip, true);
+
+    private static string? Find(Stream index, IPAddress ip, bool city)
     {
         if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
         var bytes = ip.GetAddressBytes();
         Span<byte> key = stackalloc byte[16];
         key.Clear();
         bytes.AsSpan().CopyTo(key[(16 - bytes.Length)..]);
-        Span<byte> row = stackalloc byte[35];
+        Span<byte> row = stackalloc byte[city ? 37 : 35];
         long low = 0, high = index.Length / row.Length - 1;
         while (low <= high)
         {
@@ -32,7 +35,9 @@ public static class CountryIndex
                 high = mid - 1;
             else if (family > row[0] || key.SequenceCompareTo(row[17..33]) > 0)
                 low = mid + 1;
-            else return System.Text.Encoding.ASCII.GetString(row[33..]);
+            else return city
+                ? System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(row[33..]).ToString(CultureInfo.InvariantCulture)
+                : System.Text.Encoding.ASCII.GetString(row[33..]);
         }
         return null;
     }
@@ -43,6 +48,43 @@ public sealed class VisitStore(IWebHostEnvironment host, ILogger<VisitStore> log
 {
     private readonly string _file = Path.Combine(host.ContentRootPath, "App_Data", "shared-visits.json");
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    private readonly Lazy<string[]> _cities = new(() =>
+        File.ReadAllLines(Path.Combine(host.ContentRootPath, "App_Data", "cities.txt")));
+
+    public string NetworkCity(string address)
+    {
+        try
+        {
+            if (!IPAddress.TryParse(address, out var ip)) return "Unknown";
+            using var file = File.OpenRead(Path.Combine(host.ContentRootPath, "App_Data", "cities.bin"));
+            return int.TryParse(CountryIndex.CityKey(file, ip), out var key) && (uint)key < _cities.Value.Length
+                ? _cities.Value[key] : "Unknown";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "Unknown"; }
+    }
+
+    public static string BrowserName(string agent)
+    {
+        bool Has(string token) => agent.Contains(token, StringComparison.OrdinalIgnoreCase);
+        if (Has("Edg/") || Has("EdgiOS/") || Has("EdgA/")) return "Edge";
+        if (Has("OPR/") || Has("OPiOS/")) return "Opera";
+        if (Has("SamsungBrowser/")) return "Samsung Internet";
+        if (Has("Firefox/") || Has("FxiOS/")) return "Firefox";
+        if (Has("Chrome/") || Has("CriOS/")) return "Chrome";
+        return Has("Safari/") ? "Safari" : "Unknown";
+    }
+
+    public static (int Active, int Seen, int Returning) Audience(IEnumerable<VisitDetails> rows, DateTimeOffset now)
+    {
+        var groups = rows.GroupBy(r => (r.Ip, r.Device)).ToList();
+        return (groups.Count(g => g.Any(r => r.At > now.AddMinutes(-5))), groups.Count,
+            groups.Count(g =>
+            {
+                var times = g.Select(r => r.At).OrderBy(t => t).ToArray();
+                return times.Zip(times.Skip(1), (a, b) => b - a).Any(gap => gap >= TimeSpan.FromMinutes(30));
+            }));
+    }
 
     public string NetworkCountry(string address)
     {
@@ -75,7 +117,7 @@ public sealed class VisitStore(IWebHostEnvironment host, ILogger<VisitStore> log
             if (start >= 0) model = prefix[(start + 1)..].Trim();
         }
         var row = new VisitDetails(Guid.NewGuid(), DateTimeOffset.UtcNow, address.ToString(),
-            VisitorController.Device(agent), model.Length is > 0 and <= 64 && model != "K" ? model : null, page);
+            VisitorController.Device(agent), model.Length is > 0 and <= 64 && model != "K" ? model : null, page, BrowserName(agent));
         try { await AccessAsync(add: row); }
         catch (Exception ex) { logger.LogWarning(ex, "Unable to record visit details"); }
     }
@@ -121,10 +163,10 @@ public sealed class VisitorController(VisitStore store) : Controller
     [HttpPost("remove/{id:guid}")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Remove(Guid id, [FromForm] int visitPage = 1)
+    public async Task<IActionResult> Remove(Guid id, [FromForm] int visitPage = 1, [FromForm] int days = 30)
     {
         await store.AccessAsync(remove: id);
-        return RedirectToAction("Index", "Dashboard", new { area = "Admin", visitPage }, "recent-visits");
+        return RedirectToAction("Index", "Dashboard", new { area = "Admin", visitPage, days }, "recent-visits");
     }
 
     [NonAction]
