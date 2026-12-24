@@ -22,16 +22,60 @@
     </a>
 </div>
 
+@inject Portfolio.VisitStore Visits
+@{
+    const int visitPageSize = 10;
+    List<Portfolio.VisitDetails>? shared = null;
+    try { shared = (await Visits.AccessAsync()).Rows; }
+    catch (Exception) { /* Keep the rest of the dashboard available on storage failures. */ }
+
+    var visitCount = shared?.Count ?? 0;
+    var visitPages = Math.Max(1, (visitCount + visitPageSize - 1) / visitPageSize);
+    int.TryParse(Context.Request.Query["visitPage"].ToString(), out var requestedPage);
+    var visitPage = Math.Clamp(requestedPage, 1, visitPages);
+    var visitOffset = (visitPage - 1) * visitPageSize;
+    var firstLink = Math.Clamp(visitPage - 1, 1, Math.Max(1, visitPages - 2));
+    var days = Context.Request.Query["days"].ToString() switch { "7" => 7, "90" => 90, _ => 30 };
+    string VisitLink(int number) => $"?days={days}&visitPage={number}#recent-visits";
+}
 @inject Portfolio.Traffic TrafficStore
 @{
     var traffic = await TrafficStore.ReadAsync();
     var today = Portfolio.Traffic.Today;
 }
-<section class="card border-0 shadow-sm mb-4" aria-label="Visitor analytics">
+<div id="live-reports">
+<section id="analytics" class="card border-0 shadow-sm mb-4" aria-label="Visitor analytics">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">Live audience</h2>
+            <small class="text-secondary" id="sync-status">Refreshes every 15 seconds · @DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromMinutes(330)).ToString("HH:mm:ss") IST</small>
+        </div>
+        @if (shared != null)
+        {
+            var audience = Portfolio.VisitStore.Audience(shared, DateTimeOffset.UtcNow);
+            <div class="row g-2">
+                @foreach (var stat in new[] { ("Active · 5 min", audience.Active), ("Visitors · 7 days", audience.Seen), ("Returning · 7 days", audience.Returning) })
+                {
+                    <div class="col-sm-4"><div class="rounded p-3 bg-primary-subtle text-primary-emphasis">
+                        <div class="small">@stat.Item1</div><strong class="fs-3">@stat.Item2</strong>
+                    </div></div>
+                }
+            </div>
+            <p class="small text-secondary mt-2 mb-0">Estimates from the latest @visitCount retained records. A return means a gap of at least 30 minutes for the same IP and device type. Shared or changing networks can affect counts.</p>
+        }
+        else { <p>Audience estimates temporarily unavailable.</p> }
+    </div>
+</section>
+<section class="card border-0 shadow-sm mb-4" id="traffic-summary" aria-label="Traffic and downloads">
     <div class="card-body p-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
             <h2 class="h5 mb-0">Visitor analytics</h2>
-            <span class="small text-secondary">Last 30 days · IST</span>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Report period in days">
+                @foreach (var period in new[] { 7, 30, 90 })
+                {
+                    <a class="btn btn-outline-primary @(period == days ? "active" : "")" href="?days=@period&visitPage=@visitPage#analytics">@period days</a>
+                }
+            </div>
         </div>
         @if (traffic == null)
         {
@@ -39,7 +83,7 @@
         }
         else
         {
-            var month = traffic.Where(x => x.Key >= today.AddDays(-29)).Select(x => x.Value).ToArray();
+            var month = traffic.Where(x => x.Key >= today.AddDays(1 - days) && x.Key <= today).Select(x => x.Value).ToArray();
             var views = month.Sum(x => x.Views);
             var metrics = new[] { ("Visit entries", month.Sum(x => x.Entries)), ("Page views", views),
                 ("Mobile views", month.Sum(x => x.Mobile)), ("Resume downloads", month.Sum(x => x.Downloads)) };
@@ -54,20 +98,49 @@
                     </div>
                 }
             </div>
+            <h3 class="h6">Daily activity · IST</h3>
+            <p class="small text-secondary">Each series is scaled to its own peak. Select a date for exact totals.</p>
+            <div class="overflow-auto mb-4">
+                <div style="min-width: @(Math.Max(320, days * 13))px">
+                    @foreach (var series in new[] { "Views", "Downloads", "Entries", "Mobile" })
+                    {
+                        var values = Enumerable.Range(0, days).Select(i => {
+                            var d = traffic.GetValueOrDefault(today.AddDays(1 - days + i)) ?? new Portfolio.DailyTraffic();
+                            return series switch { "Views" => d.Views, "Downloads" => d.Downloads, "Entries" => d.Entries, _ => d.Mobile };
+                        }).ToArray();
+                        var peak = Math.Max(1, values.Max());
+                        <div class="small fw-semibold mt-2">@series</div>
+                        <div class="d-flex align-items-end border-bottom gap-1" style="height:60px">
+                            @for (int i = 0; i < days; i++)
+                            {
+                                var label = $"{today.AddDays(1 - days + i):dd MMM} · {series} · {values[i]}";
+                                <button type="button" class="flex-fill p-0 border-0 rounded-top @(series == "Downloads" ? "bg-success" : "bg-primary")"
+                                    style="flex-basis:0!important;height:@(values[i] == 0 ? 2 : Math.Max(5, 100 * values[i] / peak))%;opacity:@(values[i] == 0 ? "0.25" : "1")"
+                                    data-report-day="@i" title="@label" aria-label="@label"></button>
+                            }
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between small text-secondary">
+                        <span>@today.AddDays(1 - days).ToString("dd MMM")</span><span>@today.ToString("dd MMM")</span>
+                    </div>
+                </div>
+            </div>
             <div class="row g-4">
                 <div class="col-md-7">
+                    <div class="overflow-auto" style="max-height:19rem">
                     <table class="table table-sm small align-middle">
-                        <caption class="caption-top">Last seven days</caption>
-                        <thead><tr><th>Date</th><th>Entries</th><th>Views</th><th>Downloads</th></tr></thead>
+                        <caption class="caption-top">Daily totals · @days days</caption>
+                        <thead><tr><th>Date</th><th>Entries</th><th>Views</th><th>Mobile</th><th>Downloads</th></tr></thead>
                         <tbody>
-                        @for (int offset = 0; offset < 7; offset++)
+                        @for (int offset = 0; offset < days; offset++)
                         {
                             var date = today.AddDays(-offset);
                             var counts = traffic.GetValueOrDefault(date) ?? new Portfolio.DailyTraffic();
-                            <tr><td>@date.ToString("dd MMM")</td><td>@counts.Entries</td><td>@counts.Views</td><td>@counts.Downloads</td></tr>
+                            <tr id="report-day-@(days - offset - 1)" tabindex="-1"><td>@date.ToString("dd MMM")</td><td>@counts.Entries</td><td>@counts.Views</td><td>@counts.Mobile</td><td>@counts.Downloads</td></tr>
                         }
                         </tbody>
                     </table>
+                    </div>
                 </div>
                 <div class="col-md-5">
                     <h3 class="small">Page views by section</h3>
@@ -85,26 +158,11 @@
     </div>
 </section>
 
-@inject Portfolio.VisitStore Visits
-@{
-    const int visitPageSize = 10;
-    List<Portfolio.VisitDetails>? shared = null;
-    try { shared = (await Visits.AccessAsync()).Rows; }
-    catch (Exception) { /* Keep the rest of the dashboard available on storage failures. */ }
-
-    var visitCount = shared?.Count ?? 0;
-    var visitPages = Math.Max(1, (visitCount + visitPageSize - 1) / visitPageSize);
-    int.TryParse(Context.Request.Query["visitPage"].ToString(), out var requestedPage);
-    var visitPage = Math.Clamp(requestedPage, 1, visitPages);
-    var visitOffset = (visitPage - 1) * visitPageSize;
-    var firstLink = Math.Clamp(visitPage - 1, 1, Math.Max(1, visitPages - 2));
-    string VisitLink(int number) => $"?visitPage={number}#recent-visits";
-}
 <section id="recent-visits" class="card border-0 shadow-sm mb-4" aria-label="Recent visits">
     <div class="card-body p-4">
         <h2 class="h5">Recent visits</h2>
         <p class="small text-secondary">Last 7 days · IST · Up to 200 records. Repeat views of a section from the same IP and device type are grouped for one minute.
-            Countries are estimates and may reflect a VPN. <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a>
+            City estimates cover Indian networks where available. Locations are estimates and may reflect a VPN. <a href="https://db-ip.com" rel="noreferrer">IP Geolocation by DB-IP</a>
             · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (local index).</p>
         @if (shared == null)
         {
@@ -118,19 +176,21 @@
         {
             <div class="table-responsive">
                 <table class="table small align-middle">
-                    <thead><tr><th>Time</th><th>Section</th><th>Network country</th><th>Device</th><th>IP address</th><th>Action</th></tr></thead>
+                    <thead><tr><th>Time</th><th>Section</th><th>Network location</th><th>Browser</th><th>Device</th><th>IP address</th><th>Action</th></tr></thead>
                     <tbody>
                     @foreach (var visit in shared.Skip(visitOffset).Take(visitPageSize))
                     {
                         <tr>
                             <td class="text-nowrap">@visit.At.ToOffset(TimeSpan.FromMinutes(330)).ToString("dd MMM HH:mm")</td>
                             <td>@(visit.Page ?? "Previous visit")</td>
-                            <td>@Visits.NetworkCountry(visit.Ip)</td>
+                            <td>@Visits.NetworkCountry(visit.Ip)<div class="text-secondary">@Visits.NetworkCity(visit.Ip)</div></td>
+                            <td>@(visit.Browser ?? "Unknown")</td>
                             <td class="text-break">@visit.Device<div class="text-secondary">@visit.Model</div></td>
                             <td><details><summary>Show IP</summary><code class="text-break">@visit.Ip</code></details></td>
                             <td>
                                 <form method="post" action="/visit-details/remove/@visit.Id" onsubmit="return confirm('Remove this visit?')">
                                     @Html.AntiForgeryToken()
+                                    <input type="hidden" name="days" value="@days" />
                                     <input type="hidden" name="visitPage" value="@visitPage" />
                                     <button class="btn btn-sm btn-outline-danger">Remove</button>
                                 </form>
@@ -171,6 +231,40 @@
     </div>
 </section>
 
+</div>
+<script>
+(() => {
+    let busy = false;
+    document.addEventListener('click', event => {
+        const bar = event.target.closest('[data-report-day]');
+        if (!bar) return;
+        const row = document.getElementById('report-day-' + bar.dataset.reportDay);
+        document.querySelectorAll('#live-reports .table-primary').forEach(el => el.classList.remove('table-primary'));
+        row.classList.add('table-primary');
+        row.focus();
+        row.scrollIntoView({block:'nearest'});
+    });
+    setInterval(async () => {
+        if (busy || document.hidden) return;
+        busy = true;
+        try {
+            const response = await fetch(location.href, {cache:'no-store', redirect:'error', signal:AbortSignal.timeout(10000)});
+            if (!response.ok) throw new Error();
+            const next = new DOMParser().parseFromString(await response.text(), 'text/html');
+            if (!next.querySelector('#live-reports')) throw new Error();
+            for (const selector of ['#analytics', '#traffic-summary', '#recent-visits', '#project-ranking']) {
+                const section = document.querySelector(selector);
+                if (!section || section.contains(document.activeElement) || section.querySelector('details[open]') ||
+                    [...section.querySelectorAll('.overflow-auto, .table-responsive')].some(el => el.scrollLeft || el.scrollTop)) continue;
+                const updated = next.querySelector(selector);
+                if (updated) section.replaceWith(updated);
+            }
+        } catch {
+            document.getElementById('sync-status').textContent = 'Refresh unavailable · check sign-in or connection';
+        } finally { busy = false; }
+    }, 15000);
+})();
+</script>
 @if (Model.ProfileNeedsAttention)
 {
     <div class="alert alert-warning d-flex align-items-start">
@@ -271,10 +365,10 @@
         </div>
     </div>
 
-    <div class="col-lg-5">
+    <div class="col-lg-5" id="project-ranking">
         <div class="admin-card h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2 class="h6 mb-0">Most viewed projects</h2>
+                <h2 class="h6 mb-0">Most viewed projects · all time</h2>
                 <a class="small text-decoration-none" asp-area="Admin" asp-controller="Projects"
                    asp-action="Index">Manage</a>
             </div>
@@ -289,7 +383,9 @@
                     @foreach (var project in Model.MostViewedProjects)
                     {
                         <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                            <span class="small text-truncate me-2">@project.Title</span>
+                            <div class="flex-grow-1 me-2 small text-break">@project.Title
+                                <progress class="d-block w-100" aria-label="@project.Title views" value="@project.ViewCount" max="@Math.Max(1, Model.MostViewedProjects.First().ViewCount)"></progress>
+                            </div>
                             <span class="badge bg-secondary-subtle text-secondary">
                                 <i class="bi bi-eye me-1"></i>@project.ViewCount
                             </span>
