@@ -121,10 +121,10 @@ public sealed class VisitorController(VisitStore store) : Controller
     [HttpPost("remove/{id:guid}")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Remove(Guid id)
+    public async Task<IActionResult> Remove(Guid id, [FromForm] int visitPage = 1)
     {
         await store.AccessAsync(remove: id);
-        return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        return RedirectToAction("Index", "Dashboard", new { area = "Admin", visitPage }, "recent-visits");
     }
 
     [NonAction]
