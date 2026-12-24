@@ -146,6 +146,24 @@ public class HomeController : Controller
             return RedirectToAction(nameof(Contact));
         }
 
+        var proposed = Request.Form["interviewAt"].ToString();
+        if (!string.IsNullOrWhiteSpace(proposed))
+        {
+            ViewData["InterviewAt"] = proposed;
+            await PopulateContactAsync(model, cancellationToken);
+            if (model.Profile?.AvailableForHire != true ||
+                !DateTime.TryParseExact(proposed, "yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var start) || start <= DateTime.UtcNow.AddMinutes(330))
+                ModelState.AddModelError("interviewAt", "Choose a future time in IST while available for interviews.");
+            else
+            {
+                var prefix = $"Interview request · {start:dd MMM yyyy HH:mm} IST";
+                model.Subject = string.IsNullOrWhiteSpace(model.Subject) ? prefix : $"{prefix} · {model.Subject}";
+                if (model.Subject.Length > 200)
+                    ModelState.AddModelError(nameof(model.Subject), "Please shorten the subject to include the interview time.");
+            }
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateContactAsync(model, cancellationToken);
