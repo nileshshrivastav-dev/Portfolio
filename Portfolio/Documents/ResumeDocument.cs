@@ -34,7 +34,7 @@ public class ResumeDocument : IDocument
         {
             page.Size(PageSizes.A4);
             page.Margin(32);
-            page.DefaultTextStyle(text => text.FontSize(9.5f).LineHeight(1.12f));
+            page.DefaultTextStyle(text => text.FontSize(9.4f).LineHeight(1.09f));
 
             page.Content().Row(row =>
             {
@@ -52,7 +52,7 @@ public class ResumeDocument : IDocument
         column.Item().Column(header =>
         {
             header.Item().Text(profile.FullName).FontSize(19).Bold();
-            header.Item().PaddingBottom(7).Text(profile.Title).FontSize(14);
+            header.Item().PaddingBottom(7).Text(profile.Title).FontSize(15);
             Contact(header, "mail", profile.Email, $"mailto:{profile.Email}");
             Contact(header, "tel", profile.Phone, $"tel:{profile.Phone?.Replace(" ", "")}");
             Contact(header, "pin", profile.Location);
@@ -65,15 +65,13 @@ public class ResumeDocument : IDocument
                     "github.com" or "www.github.com" => "git",
                     _ => "link"
                 };
-                Contact(header, icon, uri.Host.Replace("www.", "") + uri.PathAndQuery.TrimEnd('/'), link);
+                Contact(header, icon, link.TrimEnd('/'), link);
             }
         });
 
         var summary = string.IsNullOrWhiteSpace(profile.About) ? profile.ShortIntro : profile.About;
-        var paragraph = summary?.Split('\n', StringSplitOptions.RemoveEmptyEntries |
-            StringSplitOptions.TrimEntries).FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(paragraph))
-            Section(column, "Summary", body => body.Item().Text(paragraph));
+        if (!string.IsNullOrWhiteSpace(summary))
+            Section(column, "Summary", body => body.Item().Text(summary.Trim()));
 
         if (_model.Educations.Count > 0)
             Section(column, "Education", body =>
@@ -82,18 +80,10 @@ public class ResumeDocument : IDocument
                     body.Item().PreventPageBreak().Element(e => ComposeEducation(e, education));
             });
 
-        if (_model.SkillCategories.Count > 0)
-            Section(column, "Skills", body =>
-            {
-                foreach (var category in _model.SkillCategories)
-                {
-                    body.Item().PreventPageBreak().Column(group =>
-                    {
-                        group.Item().Text(category.Name).Bold();
-                        group.Item().Text(string.Join(", ", category.Skills.Select(s => s.Name)));
-                    });
-                }
-            });
+        var skills = _model.SkillCategories.SelectMany(c => c.Skills)
+            .Select(skill => skill.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (skills.Count > 0)
+            Section(column, "Skills", body => body.Item().Text(string.Join("   |   ", skills)).LineHeight(1.4f));
 
         if (_model.Certifications.Count > 0)
             Section(column, "Certifications", body =>
@@ -183,16 +173,23 @@ public class ResumeDocument : IDocument
         {
             column.Item().Text(experience.JobTitle).FontSize(10).Bold();
             column.Item().Text(experience.CompanyName);
-            column.Item().Text(string.Join("  |  ", new[] { experience.DateRange, experience.Location }
+            var dates = FormatDates(experience.StartDate, experience.IsCurrent ? null : experience.EndDate);
+            column.Item().Text(string.Join(" | ", new[] { dates, experience.Location }
                 .Where(value => !string.IsNullOrWhiteSpace(value))));
             foreach (var highlight in experience.Highlights)
-            {
-                column.Item().Row(row =>
-                {
-                    row.ConstantItem(9).Text("•");
-                    row.RelativeItem().Text(highlight);
-                });
-            }
+                Bullet(column, highlight);
+        });
+    }
+
+    private static string FormatDates(DateOnly start, DateOnly? end) =>
+        $"{start:MM/yyyy} – {end?.ToString("MM/yyyy") ?? "Present"}";
+
+    private static void Bullet(ColumnDescriptor column, string text)
+    {
+        column.Item().Row(row =>
+        {
+            row.ConstantItem(9).Text("•");
+            row.RelativeItem().Text(text.TrimStart('•', ' '));
         });
     }
 
@@ -219,14 +216,12 @@ public class ResumeDocument : IDocument
                 }
             });
 
-            var overview = project.DescriptionParagraphs.FirstOrDefault();
-            column.Item().PaddingTop(2).Text(overview is { Length: <= 340 } ? overview : project.ShortDescription);
-
-            if (project.Technologies.Count > 0)
-            {
-                column.Item().PaddingTop(1).Text(string.Join(", ", project.Technologies))
-                      .FontSize(9.5f);
-            }
+            var lines = project.DescriptionParagraphs;
+            if (lines.Count == 0)
+                Bullet(column, project.ShortDescription);
+            else
+                foreach (var line in lines)
+                    Bullet(column, line);
         });
     }
 
@@ -236,7 +231,7 @@ public class ResumeDocument : IDocument
         {
             column.Item().Text(string.Join(", ", new[] { education.Degree, education.FieldOfStudy }
                 .Where(value => !string.IsNullOrWhiteSpace(value)))).FontSize(10).Bold();
-            column.Item().Text(education.DateRange).FontSize(10);
+
             column.Item().Text(text =>
             {
                 text.Span(education.Institution);
@@ -246,6 +241,7 @@ public class ResumeDocument : IDocument
                     text.Span($"  ·  {education.Grade}");
                 }
             });
+            column.Item().Text(FormatDates(education.StartDate, education.EndDate));
         });
     }
 }
