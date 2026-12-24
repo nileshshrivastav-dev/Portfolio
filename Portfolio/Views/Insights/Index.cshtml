@@ -1,0 +1,126 @@
+@model Portfolio.Controllers.InsightsPage
+@{
+    var packages = Model.Items.Where(x => x.Kind == "NuGet").ToList();
+    var articles = Model.Items.Where(x => x.Kind == "Article").ToList();
+    var posts = Model.Items.Where(x => x.Kind == "LinkedIn").ToList();
+}
+@if (Model.Article is { } article)
+{
+    <article class="container py-5 text-break" style="max-width:800px">
+        <a href="/insights">← All insights</a>
+        <p class="pf-kicker mt-5">Technical article · @article.Updated.ToString("dd MMM yyyy")</p>
+        <h1 class="pf-page-title">@article.Title</h1>
+        <p class="lead text-secondary mb-5">@article.Summary</p>
+        @foreach (var part in (article.Body ?? "").Replace("\r","").Split(new[] { "```" }, StringSplitOptions.None).Select((text,i) => (text,i)))
+        {
+            if (part.i % 2 == 1)
+            {
+                <pre class="bg-body-tertiary rounded p-3"><code>@part.text.Trim()</code></pre>
+            }
+            else
+            {
+                foreach (var line in part.text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (line.StartsWith("## ")) { <h2 class="h4 mt-4">@line.Substring(3)</h2> }
+                    else { <p class="lh-lg">@line</p> }
+                }
+            }
+        }
+        <a class="btn btn-outline-accent mt-4" href="https://www.linkedin.com/sharing/share-offsite/?url=@Uri.EscapeDataString("https://nileshshrivastav.somee.com/insights/" + article.Id)" target="_blank" rel="noopener noreferrer">Share on LinkedIn ↗</a>
+    </article>
+}
+else
+{
+    <section class="pf-page-header">
+        <div class="container">
+            <div class="pf-kicker">Developer resources</div>
+            <h1 class="pf-page-title">Insights</h1>
+            <nav class="d-flex flex-wrap gap-3 mt-3" aria-label="Insights sections">
+                @if (articles.Any()) { <a href="#blog">Technical blog</a> }
+                <a href="#packages">NuGet</a>
+                @if (Model.Certificates.Any()) { <a href="#credentials">Certifications</a> }
+                @if (posts.Any() || Model.LinkedIn != null) { <a href="#updates">LinkedIn</a> }
+            </nav>
+        </div>
+    </section>
+    <div class="container py-5 text-break">
+        @if (articles.Any())
+        {
+            <section id="blog" class="mb-5">
+                <h2 class="pf-section-title">Technical blog</h2>
+                @foreach (var post in articles)
+                {
+                    <article class="border-bottom py-3">
+                        <small class="text-secondary">@post.Updated.ToString("dd MMM yyyy")</small>
+                        <h3 class="h4 mt-2"><a href="/insights/@post.Id">@post.Title</a></h3>
+                        <p>@post.Summary</p>
+                    </article>
+                }
+            </section>
+        }
+        <section id="packages" class="mb-5">
+            <h2 class="pf-section-title">NuGet packages</h2>
+            @foreach (var item in packages)
+            {
+                <article class="card p-4 mb-3">
+                    <h3 class="h5"><a href="@item.Link" rel="noopener noreferrer" target="_blank">@item.Title ↗</a></h3>
+                    <p class="mb-0">@item.Summary</p>
+                </article>
+            }
+            <p class="pf-kicker mt-4">Used in this portfolio</p>
+            <div class="row g-3">
+                @foreach (var package in new[] {
+                    ("Microsoft.EntityFrameworkCore.SqlServer","Data access","Stores portfolio projects, roles and skills in SQL Server."),
+                    ("QuestPDF","Documents","Generates a résumé from the latest profile records."),
+                    ("Serilog.AspNetCore","Diagnostics","Records structured application and request logs.") })
+                {
+                    <div class="col-lg-4">
+                        <article class="card h-100 p-4">
+                            <small class="text-secondary">@package.Item2</small>
+                            <h3 class="h5 mt-2">@package.Item1</h3>
+                            <p class="flex-grow-1">@package.Item3</p>
+                            <a href="https://www.nuget.org/packages/@package.Item1" target="_blank" rel="noopener noreferrer">View on NuGet ↗</a>
+                        </article>
+                    </div>
+                }
+            </div>
+        </section>
+        @if (Model.Certificates.Any())
+        {
+            <section id="credentials" class="mb-5">
+                <h2 class="pf-section-title">Certifications</h2>
+                @foreach (var cert in Model.Certificates)
+                {
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 border-bottom">
+                        <div>
+                            <h3 class="h5">@cert.Name</h3>
+                            <span>@cert.IssuingOrganization · @cert.IssueDate.ToString("MMM yyyy")</span>
+                            @if (cert.IsExpired) { <span class="badge text-bg-secondary">Expired</span> }
+                        </div>
+                        @if (Uri.TryCreate(cert.CredentialUrl, UriKind.Absolute, out var url) && url.Scheme == "https")
+                        {
+                            <a class="btn btn-outline-accent" href="@cert.CredentialUrl" rel="noopener noreferrer" target="_blank">Verify credential ↗</a>
+                        }
+                    </div>
+                }
+            </section>
+        }
+        @if (posts.Any() || Model.LinkedIn != null)
+        {
+            <section id="updates" class="card p-4">
+                <h2 class="h4"><i class="bi bi-linkedin me-2"></i>LinkedIn</h2>
+                @foreach (var post in posts)
+                {
+                    <article class="mt-3">
+                        <h3 class="h5"><a href="@post.Link" target="_blank" rel="noopener noreferrer">@post.Title ↗</a></h3>
+                        <p>@post.Summary</p>
+                    </article>
+                }
+                @if (Model.LinkedIn != null)
+                {
+                    <a href="@Model.LinkedIn" target="_blank" rel="noopener noreferrer">Visit my LinkedIn profile ↗</a>
+                }
+            </section>
+        }
+    </div>
+}
